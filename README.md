@@ -38,16 +38,24 @@ Pure Rust native Windows app, ~58 MB RAM, zero WebView2, zero ads, works offline
 
 ---
 
-### Mobile Screenshots
+### Mobile &amp; Browser Screenshots
 
 <table align="center">
   <tr>
-    <td align="center"><b>USB &amp; Wi-Fi Auto-Discovery</b></td>
-    <td align="center"><b>Latency Graph &amp; Live Controls</b></td>
+    <td align="center"><b>Connected (Wi-Fi / USB)</b></td>
+    <td align="center"><b>Latency Graph &amp; Controls</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/assets/screenshot-android-discovery.jpg" width="290" alt="Android app discovering MAHAKAL over both USB and Wi-Fi"></td>
-    <td align="center"><img src="docs/assets/screenshot-android-connect.jpg" width="290" alt="Android app live buffer preset, latency graph, volume, and USB tethering"></td>
+    <td align="center"><img src="docs/assets/screenshot-android-connect.png" width="265" alt="Android app connected over Wi-Fi with one-tap discovery and live buffer presets"></td>
+    <td align="center"><img src="docs/assets/screenshot-android-graph.png" width="265" alt="Android app live latency graph, bitrate, packet loss, USB tethering, and wireless mic"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Settings &amp; Updates</b></td>
+    <td align="center"><b>Browser Listen (No Install)</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshot-android-settings.png" width="265" alt="Android app settings showing audio quality, network ports, update check, and about info"></td>
+    <td align="center"><img src="docs/assets/screenshot-browser.png" width="265" alt="RustyRelay Browser Listen WebAudio receiver running with zero app install"></td>
   </tr>
 </table>
 
