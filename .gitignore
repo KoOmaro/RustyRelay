@@ -1,0 +1,29 @@
+# Rust / Cargo
+target/
+**/*.rs.bk
+*.pdb
+.cargo/config.toml
+crates/rustyrelay-native/.cargo/config.toml
+desktop/src-tauri/.cargo/config.toml
+
+# Binaries / Release Artifacts
+bin/
+
+# Android / Gradle
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+
+# Node / Frontend
+desktop/node_modules/
+desktop/dist/
+desktop/.vite/
+
+# OS / Editor / Scratch
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+.vscode/
+.idea/
