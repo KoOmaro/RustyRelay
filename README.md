@@ -1,66 +1,129 @@
+<p align="center"><img src="docs/assets/logo.png" width="96" alt="RustyRelay logo"></p>
+
+<h1 align="center">RustyRelay</h1>
+
+<p align="center"><b>Stream live PC audio to your phone or browser — without the bloat.</b><br>
+Pure Rust native Windows app, ~58 MB RAM, zero WebView2, zero ads, works offline over Wi-Fi &amp; USB.</p>
+
+<p align="center">
+  <a href="https://github.com/Sujalx77/RustyRelay/releases"><img src="https://img.shields.io/github/v/release/Sujalx77/RustyRelay?label=version&color=ea7128" alt="Latest release"></a>
+  <a href="https://github.com/Sujalx77/RustyRelay/releases"><img src="https://img.shields.io/github/downloads/Sujalx77/RustyRelay/total?label=downloads&color=ea7128" alt="Total downloads"></a>
+  <a href="https://github.com/Sujalx77/RustyRelay/stargazers"><img src="https://img.shields.io/github/stars/Sujalx77/RustyRelay?style=flat&label=stars&color=ea7128" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-ea7128" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-ea7128" alt="Android 8.0+">
+  <a href="https://github.com/Sujalx77"><img src="https://img.shields.io/badge/license-MIT-ea7128" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshot-pc.png" width="880" alt="RustyRelay native Windows app showing Connected Devices, Browser Listen QR code, and live stats">
+</p>
+
 <div align="center">
 
-<img src="desktop/src-tauri/icons/icon.png" alt="RustyRelay Logo" width="112" />
+### Download
 
-# RustyRelay
+| Platform | File | Size |
+| --- | --- | --- |
+| **Windows Installer (Recommended)** | [RustyRelay-Setup-v0.2.0-win64.exe](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/RustyRelay-Setup-v0.2.0-win64.exe) | `4.2 MB` |
+| **Windows Portable** | [RustyRelay-Portable-v0.2.0-win64.exe](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/RustyRelay-Portable-v0.2.0-win64.exe) | `16.3 MB` |
+| **Android App** | [RustyRelay-v0.2.0-android.apk](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/RustyRelay-v0.2.0-android.apk) | `14.4 MB` |
+| **Checksums** | [SHA256SUMS.txt](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/SHA256SUMS.txt) | SHA-256 |
 
-**Lightweight, clean-room, low-latency audio streaming from Windows PC to Android or any browser — written in Rust.**
-
-[![Version](https://img.shields.io/badge/version-v0.2.0-ea7128?style=flat-square)](https://github.com/Sujalx77/RustyRelay/releases)
-[![Downloads](https://img.shields.io/github/downloads/Sujalx77/RustyRelay/total?style=flat-square&color=22c55e&label=downloads)](https://github.com/Sujalx77/RustyRelay/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Browser-1a1b1e?style=flat-square)](#downloads)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://github.com/Sujalx77)
+[All releases](https://github.com/Sujalx77/RustyRelay/releases) · [Firewall guide](docs/FIREWALL.md) · [USB mode guide](docs/USB_MODE.md)
 
 </div>
 
----
-
-## Features
-
-- **Pure-Rust Native PC App (`rustyrelay-native.exe`):** ~**58 MB RAM** (6× lighter than WebView2/Electron), **zero WebView2 dependency**, runs on Windows 10/11 out of the box.
-- **Browser Listen (Zero Install):** Stream live PC audio to *any* phone, tablet, or laptop browser on your Wi-Fi — scan the built-in **offline QR code**, with **Media Session keep-alive** and **automatic reconnect**.
-- **Simultaneous Mode:** **Browser Listen** and the **native Android app** run at the exact same time, with automatic **mDNS discovery** (`_rustyrelay._udp.local.`).
-- **Android App (`v0.2.0`):**
-  - One-tap connect from discovered PCs
-  - Live adjustable buffer presets (`Ultra` / `Balanced` / `Stable`) **while connected**
-  - Real-time **Latency Graph** + bitrate (`kbps`) / loss (`%`) stats
-  - **USB Tethering** low-latency wired mode (auto-detects USB PC IP)
-  - **Wireless Microphone (`Phone → PC`)** streaming straight to port `59100`
-  - Foreground service for screen-off playback & matching **Dark / Light / Soft Gray** Settings UI
-- **Audio Quality / Bandwidth Presets:**
-  - `Studio` — 48 kHz stereo (`~1.5 Mbps`)
-  - `Balanced` — 24 kHz stereo (`~768 kbps`)
-  - `Data Saver` — 24 kHz mono (`~384 kbps`)
-  - `Ultra Saver` — 16 kHz mono (`~256 kbps`)
-- **Hidden System Tray Mode:** Click **Background** (bottom-right) to hide completely off the taskbar (**0% GPU**) and restore anytime from the hidden icons tray (`^`).
-- **Start with Windows** toggle & built-in **GitHub Release update checker**.
+> [!IMPORTANT]
+> RustyRelay is published **only** on [GitHub Releases](https://github.com/Sujalx77/RustyRelay/releases) by **[Sujalx7](https://github.com/Sujalx77)**. Every release includes `SHA256SUMS.txt` checksums to verify your download, requires **zero administrator rights** to install, and never sends your audio through any cloud server.
 
 ---
 
-## Downloads
+### Mobile Screenshots
 
-- **Windows Installer (`v0.2.0`, per-user, no admin):** `RustyRelay-Setup-v0.2.0-win64.exe`
-- **Windows Portable:** `RustyRelay-Portable-v0.2.0-win64.exe`
-- **Android App:** `RustyRelay-v0.2.0-android.apk`
-- **Checksums:** `SHA256SUMS.txt`
-
-> Download counts above update automatically from GitHub Releases once `v0.2.0` is published.
+<table align="center">
+  <tr>
+    <td align="center"><b>USB &amp; Wi-Fi Auto-Discovery</b></td>
+    <td align="center"><b>Latency Graph &amp; Live Controls</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshot-android-discovery.jpg" width="290" alt="Android app discovering MAHAKAL over both USB and Wi-Fi"></td>
+    <td align="center"><img src="docs/assets/screenshot-android-connect.jpg" width="290" alt="Android app live buffer preset, latency graph, volume, and USB tethering"></td>
+  </tr>
+</table>
 
 ---
 
-## Security
+### Why RustyRelay?
 
-RustyRelay streams strictly over your **local private network** (no cloud servers, no ads, no accounts):
+| Feature | Details |
+| --- | --- |
+| **Pure-Rust Native UI** | Built with `eframe`/`egui` — ~**58 MB RAM** (**6× lighter** than WebView2/Electron), zero WebView2 runtime needed |
+| **Browser Listen (No Install)** | Scan the built-in offline **QR code** to listen on any phone, tablet, or laptop browser — with **auto-reconnect** |
+| **Simultaneous Mode** | **Browser Listen** and **native Android** run at the exact same time |
+| **USB + Wi-Fi Discovery** | Multi-IP mDNS clearly separates **`· USB`** and **`· Wi-Fi`** connections; USB needs **zero internet** |
+| **Phone → PC Wireless Mic** | Use your Android phone's microphone as a live wireless PC mic (UDP `59100`) |
+| **Hidden System Tray Mode** | Click **Background** to hide completely off the taskbar (**0% GPU**); restore anytime from the hidden tray (`^`) |
+| **Eco Idle Mode** | Automatically drops UI to **1 FPS** after **5 seconds** without interaction while audio keeps streaming |
+| **Bandwidth Presets** | `Studio` (`48 kHz stereo · ~1.5 Mbps`), `Balanced` (`~768 kbps`), `Data Saver` (`~384 kbps`), `Ultra Saver` (`~256 kbps`) |
+| **Updates &amp; Polish** | Silent startup update check with a **red dot** on **Settings**, **Start with Windows**, **Dark / Light / Soft Gray** themes, and `1.5s` glowing splash animation |
+
+---
+
+### How It Works
+
+```mermaid
+flowchart LR
+    A["Windows Audio (WASAPI)"] --> B["rustyrelay-core (Rust)"]
+    B --> C["UDP 59100 + TCP 59101"]
+    B --> D["HTTP/WS Bridge :8080"]
+    C --> E["Android App (Wi-Fi / USB)"]
+    C --> F["Another PC"]
+    D --> G["Any Browser (QR Code)"]
+```
+
+---
+
+### Security
+
+RustyRelay streams strictly on your **local private network** (no cloud servers, no accounts, no ads):
 - **Cross-Site WebSocket Hijacking (CSWSH) protection** (`Origin` vs `Host` enforcement on `/ws`)
-- **Strict security headers** (`CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `CORP`/`COOP`)
-- **PIN brute-force protection** (`constant_time_eq` + 5-attempt lockout) and `4096`-byte control line cap
-- **Optional AEAD encryption module** (`ChaCha20-Poly1305` via `SessionCipher` in `rustyrelay-core`)
-- See [docs/FIREWALL.md](docs/FIREWALL.md) and [docs/USB_MODE.md](docs/USB_MODE.md) for setup guides.
+- **Security headers:** `CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `CORP` / `COOP`
+- **PIN protection:** `constant_time_eq` + `PinRateLimiter` (5 failed attempts → 30 s lockout) + `4096`-byte control line cap
+- **AEAD encryption module:** Tested `ChaCha20-Poly1305` cipher (`SessionCipher` in `crates/rustyrelay-core/src/crypto.rs`)
+- **20 / 20** Rust unit, loopback, and security tests passing
 
 ---
 
-## Clean-Room & Attribution
+### Build from Source
 
-Implemented strictly from open standards (`WASAPI loopback`, `PCM16`, `UDP`/`TCP`, `mDNS`, `WebAudio`, `ChaCha20-Poly1305`).
+```powershell
+# Rust core tests
+cargo test --workspace
 
-**Author:** **Sujalx7** — [github.com/Sujalx77](https://github.com/Sujalx77)
+# Pure-Rust native Windows app (zero WebView2)
+cd crates/rustyrelay-native
+cargo build --release
+
+# Android APK (requires JDK 17 + Android SDK 34)
+cd mobile/android
+gradle assembleDebug
+```
+
+---
+
+### Star History
+
+<a href="https://www.star-history.com/#Sujalx77/RustyRelay&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Sujalx77/RustyRelay&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Sujalx77/RustyRelay&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Sujalx77/RustyRelay&type=Date" />
+ </picture>
+</a>
+
+---
+
+<p align="center">
+  Made by <b>Sujal🌸</b> · <a href="https://github.com/Sujalx77">github.com/Sujalx77</a><br>
+  <sub>Clean-room implementation built strictly on open standards (WASAPI loopback, PCM16, UDP/TCP, mDNS, WebAudio, ChaCha20-Poly1305).</sub>
+</p>
