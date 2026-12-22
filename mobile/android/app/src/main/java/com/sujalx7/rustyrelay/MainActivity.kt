@@ -184,6 +184,26 @@ class MainActivity : ComponentActivity() {
     private val micSender = MicSender()
     private lateinit var mdns: MdnsBrowser
     private var pendingMicTarget: String? = null
+    private val deepLinkHost = mutableStateOf("")
+
+    private fun handleDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "rustyrelay" && data.host == "mic") {
+            val targetHost = data.getQueryParameter("host")?.trim().orEmpty()
+            if (targetHost.isNotEmpty()) {
+                deepLinkHost.value = targetHost
+                if (!micSender.state.value.streaming) {
+                    toggleMicStream(targetHost)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
 
     private val micPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -222,6 +242,7 @@ class MainActivity : ComponentActivity() {
 
         mdns = MdnsBrowser(this)
         mdns.start()
+        handleDeepLink(intent)
 
         setContent {
             val savedThemeName = prefs.getString("theme_mode", AppThemeMode.DARK.name)
@@ -287,6 +308,7 @@ class MainActivity : ComponentActivity() {
                                 onServiceStop = { stopStreamService() },
                                 onOpenTethering = { openTetheringSettings() },
                                 onToggleMic = { targetHost -> toggleMicStream(targetHost) },
+                                initialMicHost = deepLinkHost.value,
                             )
                         } else {
                             SettingsScreen(
@@ -364,13 +386,18 @@ private fun ConnectScreen(
     onServiceStop: () -> Unit,
     onOpenTethering: () -> Unit,
     onToggleMic: (String) -> Unit,
+    initialMicHost: String = "",
 ) {
     val snap by client.state.collectAsState()
     val micSnap by micSender.state.collectAsState()
     val servers by mdns.servers.collectAsState()
+    val micReceivers by mdns.micReceivers.collectAsState()
     val cs = MaterialTheme.colorScheme
 
-    var host by remember { mutableStateOf("") }
+    var host by remember { mutableStateOf(initialMicHost) }
+    LaunchedEffect(initialMicHost) {
+        if (initialMicHost.isNotBlank()) host = initialMicHost
+    }
     var port by remember { mutableStateOf(ProtocolConstants.DEFAULT_CONTROL_PORT.toString()) }
     var pin by remember { mutableStateOf("") }
     var preset by remember { mutableStateOf(LatencyPreset.BALANCED) }
@@ -695,7 +722,7 @@ private fun ConnectScreen(
                 Text("Wireless Microphone (Phone → PC)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                 Text(
                     if (micSnap.streaming) "${micSnap.status} (${micSnap.packetsSent} pkts)"
-                    else micSnap.error ?: "Use your phone's mic as a wireless PC mic (streams UDP to port 59100).",
+                    else micSnap.error ?: "Tap a PC listening for Mic below, scan the PC's Mic QR, or enter an IP.",
                     fontSize = 12.sp,
                     color = when {
                         micSnap.streaming -> RrLive
@@ -703,6 +730,40 @@ private fun ConnectScreen(
                         else -> cs.onSurfaceVariant
                     },
                 )
+                if (micReceivers.isNotEmpty()) {
+                    micReceivers.forEach { rx ->
+                        val isUsb = rx.host.startsWith("10.") || rx.host.startsWith("172.")
+                        val tag = if (isUsb) "USB" else "Wi-Fi"
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = cs.background),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (micSnap.streaming && host == rx.host) RrLive else cs.outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    host = rx.host
+                                    onToggleMic(rx.host)
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column {
+                                    Text("${rx.name} · $tag", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                                    Text("${rx.host}:59100", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = cs.onSurfaceVariant)
+                                }
+                                Text(
+                                    if (micSnap.streaming && host == rx.host) "LIVE" else "Stream Mic",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (micSnap.streaming && host == rx.host) RrLive else cs.primary,
+                                )
+                            }
+                        }
+                    }
+                }
                 Button(
                     onClick = { onToggleMic(host) },
                     colors = ButtonDefaults.buttonColors(

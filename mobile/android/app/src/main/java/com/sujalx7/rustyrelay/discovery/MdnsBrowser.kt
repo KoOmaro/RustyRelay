@@ -19,8 +19,12 @@ class MdnsBrowser(context: Context) {
     private val _servers = MutableStateFlow<List<DiscoveredServer>>(emptyList())
     val servers: StateFlow<List<DiscoveredServer>> = _servers
 
+    private val _micReceivers = MutableStateFlow<List<DiscoveredServer>>(emptyList())
+    val micReceivers: StateFlow<List<DiscoveredServer>> = _micReceivers
+
     private var active = false
     private val map = LinkedHashMap<String, DiscoveredServer>()
+    private val micMap = LinkedHashMap<String, DiscoveredServer>()
 
     private val discoveryListener = object : NsdManager.DiscoveryListener {
         override fun onStartDiscoveryFailed(serviceType: String?, errorCode: Int) {
@@ -47,7 +51,6 @@ class MdnsBrowser(context: Context) {
                     override fun onServiceResolved(resolved: NsdServiceInfo) {
                         val attrs = resolved.attributes
                         val role = attrs["role"]?.let { String(it, Charsets.UTF_8) } ?: "sender"
-                        if (role != "sender") return
                         val ctrlPort = attrs["ctrl"]
                             ?.let { String(it, Charsets.UTF_8).toIntOrNull() }
                             ?: ProtocolConstants.DEFAULT_CONTROL_PORT
@@ -64,11 +67,20 @@ class MdnsBrowser(context: Context) {
                         }
                         if (ips.isEmpty()) return
 
-                        synchronized(map) {
-                            ips.forEach { ip ->
-                                map["$name@$ip"] = DiscoveredServer(name, ip, ctrlPort, pinReq)
+                        if (role == "receiver") {
+                            synchronized(micMap) {
+                                ips.forEach { ip ->
+                                    micMap["$name@$ip"] = DiscoveredServer(name, ip, ctrlPort, false)
+                                }
+                                _micReceivers.value = micMap.values.toList()
                             }
-                            _servers.value = map.values.toList()
+                        } else {
+                            synchronized(map) {
+                                ips.forEach { ip ->
+                                    map["$name@$ip"] = DiscoveredServer(name, ip, ctrlPort, pinReq)
+                                }
+                                _servers.value = map.values.toList()
+                            }
                         }
                     }
                 })
@@ -80,6 +92,10 @@ class MdnsBrowser(context: Context) {
             synchronized(map) {
                 map.keys.removeAll { it.startsWith("$name@") }
                 _servers.value = map.values.toList()
+            }
+            synchronized(micMap) {
+                micMap.keys.removeAll { it.startsWith("$name@") }
+                _micReceivers.value = micMap.values.toList()
             }
         }
     }
@@ -96,6 +112,10 @@ class MdnsBrowser(context: Context) {
         synchronized(map) {
             map.clear()
             _servers.value = emptyList()
+        }
+        synchronized(micMap) {
+            micMap.clear()
+            _micReceivers.value = emptyList()
         }
         // Delay briefly so Android NsdManager finishes stopping before starting a fresh scan.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({

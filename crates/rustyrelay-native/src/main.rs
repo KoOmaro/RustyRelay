@@ -22,7 +22,9 @@ use rustyrelay_core::{
 };
 use rustyrelay_proto::{DEFAULT_AUDIO_PORT, DEFAULT_CONTROL_PORT, LatencyPreset};
 use serde::{Deserialize, Serialize};
+#[cfg(target_os = "windows")]
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
+#[cfg(target_os = "windows")]
 use tray_icon::{Icon as TrayIconImg, MouseButton, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 const AUTOSTART_REG_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
@@ -165,29 +167,32 @@ fn load_logo_image() -> Option<(ColorImage, IconData)> {
 fn setup_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
 
-    // Use native crisp Windows fonts (Segoe UI + Consolas) instead of blocky default font.
-    if let Ok(bytes) = fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
-        fonts
-            .font_data
-            .insert("segoe".to_owned(), FontData::from_owned(bytes));
-        if let Some(fam) = fonts.families.get_mut(&FontFamily::Proportional) {
-            fam.insert(0, "segoe".to_owned());
+    #[cfg(target_os = "windows")]
+    {
+        // Use native crisp Windows fonts (Segoe UI + Consolas) instead of blocky default font.
+        if let Ok(bytes) = fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
+            fonts
+                .font_data
+                .insert("segoe".to_owned(), FontData::from_owned(bytes));
+            if let Some(fam) = fonts.families.get_mut(&FontFamily::Proportional) {
+                fam.insert(0, "segoe".to_owned());
+            }
         }
-    }
-    if let Ok(bytes) = fs::read(r"C:\Windows\Fonts\seguiemj.ttf") {
-        fonts
-            .font_data
-            .insert("emoji".to_owned(), FontData::from_owned(bytes));
-        if let Some(fam) = fonts.families.get_mut(&FontFamily::Proportional) {
-            fam.push("emoji".to_owned());
+        if let Ok(bytes) = fs::read(r"C:\Windows\Fonts\seguiemj.ttf") {
+            fonts
+                .font_data
+                .insert("emoji".to_owned(), FontData::from_owned(bytes));
+            if let Some(fam) = fonts.families.get_mut(&FontFamily::Proportional) {
+                fam.push("emoji".to_owned());
+            }
         }
-    }
-    if let Ok(bytes) = fs::read(r"C:\Windows\Fonts\consola.ttf") {
-        fonts
-            .font_data
-            .insert("consola".to_owned(), FontData::from_owned(bytes));
-        if let Some(fam) = fonts.families.get_mut(&FontFamily::Monospace) {
-            fam.insert(0, "consola".to_owned());
+        if let Ok(bytes) = fs::read(r"C:\Windows\Fonts\consola.ttf") {
+            fonts
+                .font_data
+                .insert("consola".to_owned(), FontData::from_owned(bytes));
+            if let Some(fam) = fonts.families.get_mut(&FontFamily::Monospace) {
+                fam.insert(0, "consola".to_owned());
+            }
         }
     }
     ctx.set_fonts(fonts);
@@ -201,8 +206,29 @@ fn setup_fonts(ctx: &egui::Context) {
 }
 
 fn settings_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|base| PathBuf::from(base).join("RustyRelay").join("native_settings.json"))
+    #[cfg(target_os = "windows")]
+    {
+        return std::env::var_os("LOCALAPPDATA")
+            .map(|base| PathBuf::from(base).join("RustyRelay").join("native_settings.json"));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        return std::env::var_os("HOME").map(|h| {
+            PathBuf::from(h)
+                .join("Library")
+                .join("Application Support")
+                .join("RustyRelay")
+                .join("native_settings.json")
+        });
+    }
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+            return Some(PathBuf::from(xdg).join("rustyrelay").join("native_settings.json"));
+        }
+        return std::env::var_os("HOME")
+            .map(|h| PathBuf::from(h).join(".config").join("rustyrelay").join("native_settings.json"));
+    }
 }
 
 fn load_settings() -> SavedSettings {
@@ -232,6 +258,7 @@ fn default_hostname() -> String {
         .unwrap_or_else(|_| "RustyRelay-PC".to_owned())
 }
 
+#[cfg(target_os = "windows")]
 fn get_autostart() -> bool {
     hidden_cmd("reg")
         .args(["query", AUTOSTART_REG_KEY, "/v", AUTOSTART_VALUE_NAME])
@@ -240,6 +267,12 @@ fn get_autostart() -> bool {
         .unwrap_or(false)
 }
 
+#[cfg(not(target_os = "windows"))]
+fn get_autostart() -> bool {
+    false
+}
+
+#[cfg(target_os = "windows")]
 fn set_autostart(enabled: bool) -> bool {
     if enabled {
         if let Ok(exe) = std::env::current_exe() {
@@ -269,13 +302,23 @@ fn set_autostart(enabled: bool) -> bool {
     }
 }
 
+#[cfg(not(target_os = "windows"))]
+fn set_autostart(_enabled: bool) -> bool {
+    false
+}
+
 fn open_url(url: &str) {
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return;
     }
+    #[cfg(target_os = "windows")]
     let _ = Command::new("rundll32")
         .args(["url.dll,FileProtocolHandler", url])
         .spawn();
+    #[cfg(target_os = "macos")]
+    let _ = Command::new("open").arg(url).spawn();
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    let _ = Command::new("xdg-open").arg(url).spawn();
 }
 
 struct SharedState {
@@ -339,7 +382,10 @@ struct RustyRelayApp {
     copied_until: Option<Instant>,
     background_mode: Arc<AtomicBool>,
     last_interaction: Instant,
+    #[cfg(target_os = "windows")]
     _tray: Option<TrayIcon>,
+    #[cfg(not(target_os = "windows"))]
+    _tray: Option<()>,
     started_at: Instant,
 }
 
@@ -352,6 +398,7 @@ mod win32_tray {
     const SW_HIDE: i32 = 0;
     const SW_RESTORE: i32 = 9;
     const SW_SHOW: i32 = 5;
+    const ERROR_ALREADY_EXISTS: u32 = 183;
 
     static WINDOW_HWND: AtomicIsize = AtomicIsize::new(0);
 
@@ -359,6 +406,24 @@ mod win32_tray {
         fn FindWindowW(lp_class_name: *const u16, lp_window_name: *const u16) -> isize;
         fn ShowWindow(hwnd: isize, n_cmd_show: i32) -> i32;
         fn SetForegroundWindow(hwnd: isize) -> i32;
+        fn CreateMutexW(lp_mutex_attributes: *const u8, b_initial_owner: i32, lp_name: *const u16) -> isize;
+        fn GetLastError() -> u32;
+    }
+
+    /// Returns `Some(handle)` if this is the only running instance; otherwise brings the
+    /// existing RustyRelay window to the front and returns `None`.
+    pub fn acquire_single_instance() -> Option<isize> {
+        let name: Vec<u16> = OsStr::new("Local\\RustyRelay_Native_SingleInstance")
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let handle = unsafe { CreateMutexW(std::ptr::null(), 1, name.as_ptr()) };
+        if handle != 0 && unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+            capture_hwnd();
+            show_from_tray();
+            return None;
+        }
+        Some(handle)
     }
 
     pub fn capture_hwnd() {
@@ -396,6 +461,7 @@ mod win32_tray {
     }
 }
 
+#[cfg(target_os = "windows")]
 fn build_tray_icon(logo_rgba: Option<&IconData>) -> (Option<TrayIcon>, Option<tray_icon::menu::MenuId>, Option<tray_icon::menu::MenuId>) {
     let menu = Menu::new();
     let show_item = MenuItem::new("Show RustyRelay", true, None);
@@ -424,49 +490,55 @@ impl RustyRelayApp {
         setup_fonts(&cc.egui_ctx);
         let logo_texture = logo_color
             .map(|img| cc.egui_ctx.load_texture("rr_logo", img, TextureOptions::LINEAR));
-        let (tray, tray_show_id, tray_quit_id) = build_tray_icon(tray_icon_data.as_ref());
         let background_mode = Arc::new(AtomicBool::new(false));
         let shared = Arc::new(Mutex::new(SharedState::default()));
 
-        // Dedicated background thread watches tray events even when the window is hidden
-        // (because winit stops calling update() while Visible(false) — 0% CPU & 0% GPU).
-        if let (Some(show_id), Some(quit_id)) = (tray_show_id, tray_quit_id) {
-            let bg_flag = Arc::clone(&background_mode);
-            let ctx_menu = cc.egui_ctx.clone();
-            thread::spawn(move || {
-                while let Ok(ev) = MenuEvent::receiver().recv() {
-                    if ev.id == show_id {
-                        bg_flag.store(false, Ordering::Relaxed);
-                        #[cfg(target_os = "windows")]
-                        win32_tray::show_from_tray();
-                        ctx_menu.request_repaint();
-                    } else if ev.id == quit_id {
-                        bg_flag.store(false, Ordering::Relaxed);
-                        #[cfg(target_os = "windows")]
-                        win32_tray::show_from_tray();
-                        ctx_menu.send_viewport_cmd(egui::ViewportCommand::Close);
-                        break;
+        #[cfg(target_os = "windows")]
+        let _tray = {
+            let (tray, tray_show_id, tray_quit_id) = build_tray_icon(tray_icon_data.as_ref());
+            // Dedicated background thread watches tray events even when the window is hidden
+            // (because winit stops calling update() while Visible(false) — 0% CPU & 0% GPU).
+            if let (Some(show_id), Some(quit_id)) = (tray_show_id, tray_quit_id) {
+                let bg_flag = Arc::clone(&background_mode);
+                let ctx_menu = cc.egui_ctx.clone();
+                thread::spawn(move || {
+                    while let Ok(ev) = MenuEvent::receiver().recv() {
+                        if ev.id == show_id {
+                            bg_flag.store(false, Ordering::Relaxed);
+                            win32_tray::show_from_tray();
+                            ctx_menu.request_repaint();
+                        } else if ev.id == quit_id {
+                            bg_flag.store(false, Ordering::Relaxed);
+                            win32_tray::show_from_tray();
+                            ctx_menu.send_viewport_cmd(egui::ViewportCommand::Close);
+                            break;
+                        }
                     }
-                }
-            });
+                });
 
-            let bg_flag2 = Arc::clone(&background_mode);
-            let ctx_icon = cc.egui_ctx.clone();
-            thread::spawn(move || {
-                while let Ok(ev) = TrayIconEvent::receiver().recv() {
-                    if matches!(
-                        ev,
-                        TrayIconEvent::Click { button: MouseButton::Left, .. }
-                            | TrayIconEvent::DoubleClick { .. }
-                    ) {
-                        bg_flag2.store(false, Ordering::Relaxed);
-                        #[cfg(target_os = "windows")]
-                        win32_tray::show_from_tray();
-                        ctx_icon.request_repaint();
+                let bg_flag2 = Arc::clone(&background_mode);
+                let ctx_icon = cc.egui_ctx.clone();
+                thread::spawn(move || {
+                    while let Ok(ev) = TrayIconEvent::receiver().recv() {
+                        if matches!(
+                            ev,
+                            TrayIconEvent::Click { button: MouseButton::Left, .. }
+                                | TrayIconEvent::DoubleClick { .. }
+                        ) {
+                            bg_flag2.store(false, Ordering::Relaxed);
+                            win32_tray::show_from_tray();
+                            ctx_icon.request_repaint();
+                        }
                     }
-                }
-            });
-        }
+                });
+            }
+            tray
+        };
+        #[cfg(not(target_os = "windows"))]
+        let _tray: Option<()> = {
+            let _ = tray_icon_data;
+            None
+        };
 
         let settings = load_settings();
         let local_ips = list_local_ipv4s();
@@ -506,7 +578,7 @@ impl RustyRelayApp {
             copied_until: None,
             background_mode,
             last_interaction: now,
-            _tray: tray,
+            _tray,
             started_at: now,
         };
         // Silently check GitHub Releases once on launch to light up the red dot if newer version exists.
@@ -606,6 +678,20 @@ impl RustyRelayApp {
         });
     }
 
+    fn find_virtual_mic_output(&self) -> Option<String> {
+        self.devices
+            .iter()
+            .filter(|d| d.direction == AudioDirection::Output)
+            .find(|d| {
+                let low = d.name.to_lowercase();
+                low.contains("cable input")
+                    || low.contains("vb-audio")
+                    || low.contains("blackhole")
+                    || low.contains("virtual audio")
+            })
+            .map(|d| d.name.clone())
+    }
+
     fn start_receive(&mut self, addr_str: String, ctx: &egui::Context) {
         self.stop_session();
         let trimmed = addr_str.trim();
@@ -623,14 +709,23 @@ impl RustyRelayApp {
                 }
             }
         };
+        let mut chosen_device = if self.selected_device.is_empty() {
+            None
+        } else {
+            Some(self.selected_device.clone())
+        };
+        // In Phone Mic mode, automatically route to VB-Cable / virtual mic if available
+        // so the user doesn't hear their own voice through PC speakers.
+        if connect_control.is_none() && chosen_device.is_none() {
+            if let Some(vmic) = self.find_virtual_mic_output() {
+                self.selected_device = vmic.clone();
+                chosen_device = Some(vmic);
+            }
+        }
         let stop = StopToken::new();
         self.stop_token = Some(stop.clone());
         let opts = ReceiverOptions {
-            device: if self.selected_device.is_empty() {
-                None
-            } else {
-                Some(self.selected_device.clone())
-            },
+            device: chosen_device,
             bind_ip: "0.0.0.0".to_owned(),
             audio_port: DEFAULT_AUDIO_PORT,
             connect_control,
@@ -681,7 +776,18 @@ impl RustyRelayApp {
         let shared = Arc::clone(&self.shared);
         let egui_ctx = ctx.clone();
         thread::spawn(move || {
-            let found = discover_peers(Duration::from_secs(2)).unwrap_or_default();
+            let local_ips: Vec<String> = list_local_ipv4s()
+                .into_iter()
+                .map(|(ip, _)| ip)
+                .collect();
+            let found = discover_peers(Duration::from_secs(2))
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|peer| {
+                    peer.role == rustyrelay_proto::DeviceRole::Sender
+                        && !local_ips.contains(&peer.ip.to_string())
+                })
+                .collect();
             if let Ok(mut s) = shared.lock() {
                 s.peers = found;
                 s.scanning = false;
@@ -699,16 +805,29 @@ impl RustyRelayApp {
         let shared = Arc::clone(&self.shared);
         let egui_ctx = ctx.clone();
         thread::spawn(move || {
-            let ps = format!(
-                "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); \
-                 try {{ (Invoke-WebRequest -UseBasicParsing -Uri 'https://api.github.com/repos/{APP_REPO}/releases/latest' -Headers @{{'User-Agent'='RustyRelay'}} -TimeoutSec 10).Content }} \
-                 catch {{ if ($_.Exception.Response.StatusCode.value__ -eq 404) {{ '__404__' }} else {{ throw }} }}"
-            );
             let cur_ver = parse_semver(APP_VERSION).unwrap_or((0, 0, 0));
-            let (msg, is_newer) = match hidden_cmd("powershell")
-                .args(["-NoProfile", "-NonInteractive", "-Command", &ps])
-                .output()
-            {
+            #[cfg(target_os = "windows")]
+            let raw_out = {
+                let ps = format!(
+                    "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); \
+                     try {{ (Invoke-WebRequest -UseBasicParsing -Uri 'https://api.github.com/repos/{APP_REPO}/releases/latest' -Headers @{{'User-Agent'='RustyRelay'}} -TimeoutSec 10).Content }} \
+                     catch {{ if ($_.Exception.Response.StatusCode.value__ -eq 404) {{ '__404__' }} else {{ throw }} }}"
+                );
+                hidden_cmd("powershell")
+                    .args(["-NoProfile", "-NonInteractive", "-Command", &ps])
+                    .output()
+            };
+            #[cfg(not(target_os = "windows"))]
+            let raw_out = Command::new("curl")
+                .args([
+                    "-fsSL",
+                    "-H",
+                    "User-Agent: RustyRelay",
+                    &format!("https://api.github.com/repos/{APP_REPO}/releases/latest"),
+                ])
+                .output();
+
+            let (msg, is_newer) = match raw_out {
                 Ok(out) if out.status.success() => {
                     let raw = String::from_utf8_lossy(&out.stdout).trim().to_owned();
                     if raw == "__404__" {
@@ -1653,6 +1772,86 @@ impl RustyRelayApp {
         });
         ui.add_space(14.0);
 
+        if self.connect_addr.trim().is_empty() {
+            let mic_uri = format!("rustyrelay://mic?host={}&port={DEFAULT_AUDIO_PORT}", self.lan_ip);
+            self.ensure_qr(ctx, &mic_uri);
+            Self::card_frame(p).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    if let Some(tex) = &self.qr_texture {
+                        ui.image((tex.id(), vec2(116.0, 116.0)));
+                        ui.add_space(14.0);
+                    }
+                    ui.vertical(|ui| {
+                        ui.label(
+                            RichText::new("Phone Mic QR (Scan to Connect)")
+                                .strong()
+                                .size(14.5)
+                                .color(p.text),
+                        );
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new("Scan with your phone camera to open RustyRelay and stream your phone mic — no manual IP typing.")
+                                .size(12.0)
+                                .color(p.muted),
+                        );
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            egui::Frame::none()
+                                .fill(p.bg)
+                                .stroke(Stroke::new(1.0_f32, p.line))
+                                .rounding(Rounding::same(6.0))
+                                .inner_margin(Margin::symmetric(10.0, 6.0))
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        RichText::new(format!("{}:{DEFAULT_AUDIO_PORT}", self.lan_ip))
+                                            .monospace()
+                                            .size(12.5)
+                                            .color(p.accent),
+                                    );
+                                });
+                            if Self::pill_button(ui, "Copy", 72.0, 30.0, p.elevated, p.surface, p.line, p.text) {
+                                ctx.copy_text(format!("{}:{DEFAULT_AUDIO_PORT}", self.lan_ip));
+                            }
+                        });
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new(if active {
+                                "Listening on UDP 59100 — PC also advertises via mDNS."
+                            } else {
+                                "Click Listen (Mic) above first to start receiving."
+                            })
+                            .size(11.5)
+                            .color(if active { p.live } else { p.subtle }),
+                        );
+                    });
+                });
+                ui.add_space(10.0);
+                if let Some(vmic) = self.find_virtual_mic_output() {
+                    ui.label(
+                        RichText::new(format!(
+                            "Virtual Mic ready: {vmic} — select its output (e.g. CABLE Output) as your mic in Discord/Zoom/OBS."
+                        ))
+                        .size(11.5)
+                        .color(p.live),
+                    );
+                } else {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new("No virtual mic driver found — audio will play on speakers. Install VB-Cable for silent mic routing.")
+                                .size(11.5)
+                                .color(p.warn),
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if Self::pill_button(ui, "Get VB-Cable", 104.0, 26.0, p.elevated, p.surface, p.accent, p.accent) {
+                                open_url("https://vb-audio.com/Cable/");
+                            }
+                        });
+                    });
+                }
+            });
+            ui.add_space(14.0);
+        }
+
         Self::card_frame(p).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
@@ -1772,21 +1971,24 @@ impl RustyRelayApp {
         });
         ui.add_space(12.0);
 
-        Self::card_frame(p).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("Start with Windows").strong().size(14.0).color(p.text));
-                    ui.label(RichText::new("Automatically launch RustyRelay when you sign in.").size(12.0).color(p.muted));
-                });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let mut v = self.autostart;
-                    if Self::draw_toggle(ui, &mut v, p) {
-                        self.autostart = set_autostart(v);
-                    }
+        #[cfg(target_os = "windows")]
+        {
+            Self::card_frame(p).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new("Start with Windows").strong().size(14.0).color(p.text));
+                        ui.label(RichText::new("Automatically launch RustyRelay when you sign in.").size(12.0).color(p.muted));
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        let mut v = self.autostart;
+                        if Self::draw_toggle(ui, &mut v, p) {
+                            self.autostart = set_autostart(v);
+                        }
+                    });
                 });
             });
-        });
-        ui.add_space(12.0);
+            ui.add_space(12.0);
+        }
 
         Self::card_frame(p).show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -1826,6 +2028,12 @@ impl RustyRelayApp {
 }
 
 fn main() -> eframe::Result<()> {
+    #[cfg(target_os = "windows")]
+    let _instance_guard = match win32_tray::acquire_single_instance() {
+        Some(h) => h,
+        None => return Ok(()),
+    };
+
     let loaded = load_logo_image();
     let (logo_color, win_icon) = match loaded {
         Some((c, i)) => (Some(c), Some(i)),

@@ -473,6 +473,30 @@ pub fn run_receiver_session(
         None => (48_000, 2, default_frame_samples(2), None),
     };
 
+    // Advertise via mDNS in Listen (Mic) mode so Android discovers this PC name automatically.
+    let _advertiser = if opts.connect_control.is_none() {
+        let mic_name = format!("{} (Mic)", opts.device_name);
+        match ServiceAdvertiser::start(AdvertiseConfig {
+            instance_name: &mic_name,
+            // Advertise as Receiver role so Android does NOT treat this UDP Mic listener as a TCP audio sender.
+            role: DeviceRole::Receiver,
+            audio_port: local_udp_port,
+            control_port: local_udp_port,
+            pin_required: false,
+        }) {
+            Ok(adv) => {
+                eprintln!("[rustyrelay] advertising mic receiver via mDNS as {}", adv.fullname());
+                Some(adv)
+            }
+            Err(err) => {
+                eprintln!("[rustyrelay] mDNS mic advertise skipped: {err}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+
     let mut playback = open_playback_stream(opts.device.as_deref(), 48_000 * 2)?;
     let mut codec = Pcm16Codec::new(sample_rate, channels, frame_samples)?;
     let frame_ms = (frame_samples as f32 / sample_rate.max(1) as f32) * 1000.0;
