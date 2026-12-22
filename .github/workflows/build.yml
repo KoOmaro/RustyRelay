@@ -25,7 +25,7 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace
       - name: Build rustyrelay-native (release)
-        run: cargo build --release --manifest-path crates/rustyrelay-native/Cargo.toml
+        run: cargo build --release --manifest-path crates/rustyrelay-native/Cargo.toml --target-dir "${{ github.workspace }}/target"
       - name: Build rustyrelay-cli (release)
         run: cargo build --release -p rustyrelay-cli
       - name: Package Linux tar.gz
@@ -49,7 +49,7 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace
       - name: Build rustyrelay-native (release)
-        run: cargo build --release --manifest-path crates/rustyrelay-native/Cargo.toml
+        run: cargo build --release --manifest-path crates/rustyrelay-native/Cargo.toml --target-dir "${{ github.workspace }}/target"
       - name: Package Windows zip
         shell: pwsh
         run: |
@@ -80,7 +80,7 @@ jobs:
         if: matrix.target == 'x86_64-apple-darwin'
         run: cargo test --workspace
       - name: Build rustyrelay-native (release)
-        run: cargo build --release --target ${{ matrix.target }} --manifest-path crates/rustyrelay-native/Cargo.toml
+        run: cargo build --release --target ${{ matrix.target }} --manifest-path crates/rustyrelay-native/Cargo.toml --target-dir "${{ github.workspace }}/target"
       - name: Build rustyrelay-cli (release)
         run: cargo build --release --target ${{ matrix.target }} -p rustyrelay-cli
       - name: Package macOS tar.gz
