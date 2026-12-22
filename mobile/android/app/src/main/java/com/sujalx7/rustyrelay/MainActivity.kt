@@ -62,7 +62,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -191,6 +194,7 @@ class MainActivity : ComponentActivity() {
     private var pendingMicTarget: String? = null
     private var pendingInternalTarget: String? = null
     private val deepLinkHost = mutableStateOf("")
+    private val showAudioPrivacyDialog = mutableStateOf(false)
 
     private val internalProjectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -229,6 +233,17 @@ class MainActivity : ComponentActivity() {
         internalProjectionLauncher.launch(mgr.createScreenCaptureIntent())
     }
 
+    private fun proceedInternalAudio(targetHost: String) {
+        pendingInternalTarget = targetHost
+        val hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            launchInternalCapturePrompt()
+        } else {
+            internalPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     private fun toggleInternalAudio(targetHost: String) {
         if (internalAudioSender.state.value.streaming) {
             internalAudioSender.stop()
@@ -240,14 +255,13 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val h = targetHost.trim()
         if (h.isEmpty()) return
-        pendingInternalTarget = h
-        val hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        if (hasPerm) {
-            launchInternalCapturePrompt()
-        } else {
-            internalPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        val prefs = getSharedPreferences("rustyrelay_prefs", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("seen_share_screen_note", false)) {
+            pendingInternalTarget = h
+            showAudioPrivacyDialog.value = true
+            return
         }
+        proceedInternalAudio(h)
     }
 
     private fun handleDeepLink(intent: Intent?) {
@@ -328,6 +342,40 @@ class MainActivity : ComponentActivity() {
                 if (showSplash) {
                     SplashScreen(onFinished = { showSplash = false })
                     return@RustyRelayTheme
+                }
+                if (showAudioPrivacyDialog.value) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = {
+                            showAudioPrivacyDialog.value = false
+                            pendingInternalTarget = null
+                        },
+                        title = { Text("Why Android asks to 'Share screen'") },
+                        text = {
+                            Text(
+                                "To capture internal app audio (music, videos, games), Android requires a MediaProjection consent popup that says 'Share screen'.\n\n" +
+                                    "RustyRelay ONLY captures audio — zero video, screenshots, or screen pixels are ever recorded or sent.",
+                                fontSize = 13.sp,
+                            )
+                        },
+                        confirmButton = {
+                            Button(onClick = {
+                                prefs.edit().putBoolean("seen_share_screen_note", true).apply()
+                                showAudioPrivacyDialog.value = false
+                                val t = pendingInternalTarget
+                                if (!t.isNullOrBlank()) proceedInternalAudio(t)
+                            }) {
+                                Text("Got it, Continue")
+                            }
+                        },
+                        dismissButton = {
+                            OutlinedButton(onClick = {
+                                showAudioPrivacyDialog.value = false
+                                pendingInternalTarget = null
+                            }) {
+                                Text("Cancel")
+                            }
+                        },
+                    )
                 }
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -1072,6 +1120,46 @@ private fun SettingsScreen(
                 if (updateMsg != null) {
                     Text(updateMsg ?: "", fontSize = 12.sp, color = cs.onSurfaceVariant)
                 }
+            }
+        }
+
+        // Visual Guide (How to Use) — embedded tutorial cards for all modes
+        var guideIndex by remember { mutableIntStateOf(0) }
+        val guideRes = when (guideIndex) {
+            0 -> R.drawable.tutorial_pc_to_phone
+            1 -> R.drawable.tutorial_phone_mic
+            else -> R.drawable.tutorial_phone_audio
+        }
+        Card(
+            colors = CardDefaults.cardColors(containerColor = cs.surface),
+            border = BorderStroke(1.dp, cs.outline),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Visual Guide (How to Use)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                Text(
+                    "Step-by-step setup for PC, Browser, Phone Mic, and Phone Audio.",
+                    fontSize = 12.sp,
+                    color = cs.onSurfaceVariant,
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("PC→Phone", "Phone Mic", "Phone Audio").forEachIndexed { idx, label ->
+                        FilterChip(
+                            selected = guideIndex == idx,
+                            onClick = { guideIndex = idx },
+                            label = { Text(label, fontSize = 11.sp) },
+                        )
+                    }
+                }
+                Image(
+                    painter = painterResource(id = guideRes),
+                    contentDescription = "RustyRelay visual tutorial",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(960f / 540f)
+                        .clip(RoundedCornerShape(8.dp)),
+                )
             }
         }
 

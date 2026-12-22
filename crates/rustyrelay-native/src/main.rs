@@ -44,6 +44,9 @@ fn hidden_cmd(program: &str) -> Command {
 const APP_REPO: &str = "Sujalx77/RustyRelay";
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const LOGO_PNG: &[u8] = include_bytes!("../../../desktop/src-tauri/icons/icon.png");
+const TUT_1_PNG: &[u8] = include_bytes!("../../../docs/assets/tutorial_pc_to_phone.png");
+const TUT_2_PNG: &[u8] = include_bytes!("../../../docs/assets/tutorial_phone_mic.png");
+const TUT_3_PNG: &[u8] = include_bytes!("../../../docs/assets/tutorial_phone_audio.png");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -374,6 +377,8 @@ struct RustyRelayApp {
     qr_texture: Option<TextureHandle>,
     qr_cached_url: String,
     logo_texture: Option<TextureHandle>,
+    tutorial_tab: usize,
+    tutorial_textures: [Option<TextureHandle>; 3],
     smoothed_peak_db: f32,
     smoothed_rms_db: f32,
     muted: Arc<AtomicBool>,
@@ -570,6 +575,8 @@ impl RustyRelayApp {
             qr_texture: None,
             qr_cached_url: String::new(),
             logo_texture,
+            tutorial_tab: 0,
+            tutorial_textures: [None, None, None],
             smoothed_peak_db: -60.0,
             smoothed_rms_db: -60.0,
             muted: Arc::new(AtomicBool::new(false)),
@@ -2005,6 +2012,58 @@ impl RustyRelayApp {
             if let Some(msg) = update_msg {
                 ui.add_space(6.0);
                 ui.label(RichText::new(msg).size(12.0).color(p.muted));
+            }
+        });
+        ui.add_space(12.0);
+
+        Self::card_frame(p).show(ui, |ui| {
+            ui.label(RichText::new("Visual Guide (How to Use)").strong().size(14.0).color(p.text));
+            ui.label(RichText::new("Step-by-step setup for PC, Browser, Phone Mic, and Phone Audio.").size(12.0).color(p.muted));
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                for (idx, label) in [(0usize, "PC -> Phone"), (1, "Phone Mic"), (2, "Phone Audio")] {
+                    let active = self.tutorial_tab == idx;
+                    if Self::pill_button(
+                        ui,
+                        label,
+                        108.0,
+                        30.0,
+                        if active { p.accent } else { p.elevated },
+                        if active { p.accent_hover } else { p.surface },
+                        if active { p.accent } else { p.line },
+                        if active { p.on_accent } else { p.text },
+                    ) {
+                        self.tutorial_tab = idx;
+                    }
+                    ui.add_space(6.0);
+                }
+            });
+            ui.add_space(10.0);
+            let idx = self.tutorial_tab.min(2);
+            if self.tutorial_textures[idx].is_none() {
+                let bytes = match idx {
+                    0 => TUT_1_PNG,
+                    1 => TUT_2_PNG,
+                    _ => TUT_3_PNG,
+                };
+                if let Ok(img) = image::load_from_memory(bytes) {
+                    let rgba = img.into_rgba8();
+                    let (w, h) = rgba.dimensions();
+                    let color = ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
+                    self.tutorial_textures[idx] = Some(ctx.load_texture(
+                        format!("rr_tut_{idx}"),
+                        color,
+                        TextureOptions::LINEAR,
+                    ));
+                }
+            }
+            if let Some(tex) = &self.tutorial_textures[idx] {
+                let avail_w = ui.available_width().max(260.0);
+                let img_h = avail_w * (540.0 / 960.0);
+                ui.add(
+                    egui::Image::new((tex.id(), vec2(avail_w, img_h)))
+                        .rounding(Rounding::same(8.0)),
+                );
             }
         });
         ui.add_space(12.0);
