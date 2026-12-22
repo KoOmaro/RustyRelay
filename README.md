@@ -11,6 +11,7 @@ Pure Rust native desktop app (Windows, Linux, macOS), ~58 MB RAM, zero WebView2,
   <a href="https://github.com/Sujalx77/RustyRelay/stargazers"><img src="https://img.shields.io/github/stars/Sujalx77/RustyRelay?style=flat&label=stars&color=ea7128" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-ea7128" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Linux-x86__64-ea7128" alt="Linux x86_64">
+  
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-ea7128" alt="macOS Apple Silicon and Intel">
   <img src="https://img.shields.io/badge/Android-8.0%2B-ea7128" alt="Android 8.0+">
   <a href="https://github.com/Sujalx77"><img src="https://img.shields.io/badge/license-MIT-ea7128" alt="MIT license"></a>
