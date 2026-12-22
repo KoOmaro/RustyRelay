@@ -1,11 +1,11 @@
-; RustyRelay v0.2.0 Per-User Windows Installer (NSIS 3.11)
+; RustyRelay v0.2.1 Per-User Windows Installer (NSIS 3.11)
 ; Packages pure-Rust native GUI (zero WebView2 dependency)
 ; Author: Sujalx7 — https://github.com/Sujalx77
 
 !include "MUI2.nsh"
 
 !define APP_NAME "RustyRelay"
-!define APP_VERSION "0.2.0"
+!define APP_VERSION "0.2.1"
 !define APP_PUBLISHER "Sujalx7"
 !define APP_URL "https://github.com/Sujalx77"
 !define APP_EXE "rustyrelay-native.exe"

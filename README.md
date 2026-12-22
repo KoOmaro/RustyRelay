@@ -3,13 +3,15 @@
 <h1 align="center">RustyRelay</h1>
 
 <p align="center"><b>Stream live PC audio to your phone or browser — without the bloat.</b><br>
-Pure Rust native Windows app, ~58 MB RAM, zero WebView2, zero ads, works offline over Wi-Fi &amp; USB.</p>
+Pure Rust native desktop app (Windows, Linux, macOS), ~58 MB RAM, zero WebView2, zero ads, works offline over Wi-Fi &amp; USB.</p>
 
 <p align="center">
   <a href="https://github.com/Sujalx77/RustyRelay/releases"><img src="https://img.shields.io/github/v/release/Sujalx77/RustyRelay?label=version&color=ea7128" alt="Latest release"></a>
   <a href="https://github.com/Sujalx77/RustyRelay/releases"><img src="https://img.shields.io/github/downloads/Sujalx77/RustyRelay/total?label=downloads&color=ea7128" alt="Total downloads"></a>
   <a href="https://github.com/Sujalx77/RustyRelay/stargazers"><img src="https://img.shields.io/github/stars/Sujalx77/RustyRelay?style=flat&label=stars&color=ea7128" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-ea7128" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Linux-x86__64-ea7128" alt="Linux x86_64">
+  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-ea7128" alt="macOS Apple Silicon and Intel">
   <img src="https://img.shields.io/badge/Android-8.0%2B-ea7128" alt="Android 8.0+">
   <a href="https://github.com/Sujalx77"><img src="https://img.shields.io/badge/license-MIT-ea7128" alt="MIT license"></a>
 </p>
@@ -22,12 +24,15 @@ Pure Rust native Windows app, ~58 MB RAM, zero WebView2, zero ads, works offline
 
 ### Download
 
-| Platform | File | Size |
+| Platform | File | Notes |
 | --- | --- | --- |
-| **Windows Installer (Recommended)** | [RustyRelay-Setup-v0.2.0-win64.exe](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/RustyRelay-Setup-v0.2.0-win64.exe) | `4.2 MB` |
-| **Windows Portable** | [RustyRelay-Portable-v0.2.0-win64.exe](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/RustyRelay-Portable-v0.2.0-win64.exe) | `16.3 MB` |
-| **Android App** | [RustyRelay-v0.2.0-android.apk](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/RustyRelay-v0.2.0-android.apk) | `14.4 MB` |
-| **Checksums** | [SHA256SUMS.txt](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.0/SHA256SUMS.txt) | SHA-256 |
+| **Windows Installer (Recommended)** | [RustyRelay-Setup-v0.2.1-win64.exe](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Setup-v0.2.1-win64.exe) | Per-user installer, no admin |
+| **Windows Portable** | [RustyRelay-Portable-v0.2.1-win64.exe](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Portable-v0.2.1-win64.exe) | Single `.exe`, zero WebView2 |
+| **Linux (x86_64)** | [RustyRelay-linux-x86_64.tar.gz](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-linux-x86_64.tar.gz) | GUI + CLI (`tar -xzf` &amp; `./rustyrelay`) |
+| **macOS (Apple Silicon)** | [RustyRelay-macos-arm64.tar.gz](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-macos-arm64.tar.gz) | M1 / M2 / M3 / M4 |
+| **macOS (Intel)** | [RustyRelay-macos-x86_64.tar.gz](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-macos-x86_64.tar.gz) | Intel Macs |
+| **Android App** | [RustyRelay-v0.2.1-android.apk](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-v0.2.1-android.apk) | Android 8.0+ |
+| **Checksums** | [SHA256SUMS.txt](https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/SHA256SUMS.txt) | SHA-256 |
 
 [All releases](https://github.com/Sujalx77/RustyRelay/releases) · [Firewall guide](docs/FIREWALL.md) · [USB mode guide](docs/USB_MODE.md)
 

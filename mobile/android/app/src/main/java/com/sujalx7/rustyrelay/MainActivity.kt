@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity() {
             var updateAvailable by remember { mutableStateOf(false) }
 
             LaunchedEffect(Unit) {
-                checkGithubUpdate("0.2.0") { _, isNewer ->
+                checkGithubUpdate("0.2.1") { _, isNewer ->
                     updateAvailable = isNewer
                 }
             }
@@ -430,7 +430,7 @@ private fun ConnectScreen(
                 Text("RustyRelay", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = cs.onBackground)
                 Text(snap.status, fontSize = 13.sp, color = if (snap.connected) RrLive else cs.onSurfaceVariant)
             }
-            Text("v0.2.0", fontSize = 12.sp, color = cs.onSurfaceVariant, fontFamily = FontFamily.Monospace)
+            Text("v0.2.1", fontSize = 12.sp, color = cs.onSurfaceVariant, fontFamily = FontFamily.Monospace)
         }
 
         if (snap.error != null) {
@@ -903,14 +903,14 @@ private fun SettingsScreen(
                 ) {
                     Column {
                         Text("Updates", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                        Text("Current version: v0.2.0", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                        Text("Current version: v0.2.1", fontSize = 12.sp, color = cs.onSurfaceVariant)
                     }
                     OutlinedButton(
                         enabled = !checking,
                         onClick = {
                             checking = true
                             updateMsg = "Checking GitHub releases..."
-                            checkGithubUpdate("0.2.0") { result, _ ->
+                            checkGithubUpdate("0.2.1") { result, _ ->
                                 updateMsg = result
                                 checking = false
                             }
@@ -933,7 +933,7 @@ private fun SettingsScreen(
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("About RustyRelay", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                Text("Version 0.2.0 · Clean-room Rust audio streaming by Sujalx7", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                Text("Version 0.2.1 · Clean-room Rust audio streaming by Sujalx7", fontSize = 12.sp, color = cs.onSurfaceVariant)
                 Text(
                     "https://github.com/Sujalx77",
                     fontSize = 12.sp,
