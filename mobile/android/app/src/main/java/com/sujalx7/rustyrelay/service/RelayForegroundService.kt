@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -35,8 +36,18 @@ class RelayForegroundService : Service() {
             return START_NOT_STICKY
         }
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "RustyRelay streaming"
+        val isProjection = intent?.getBooleanExtra(EXTRA_MEDIA_PROJECTION, false) ?: false
         val notification: Notification = buildNotification(title)
-        startForeground(NOTIFICATION_ID, notification)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val type = if (isProjection) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            }
+            startForeground(NOTIFICATION_ID, notification, type)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
         return START_STICKY
     }
 
@@ -61,5 +72,6 @@ class RelayForegroundService : Service() {
         const val NOTIFICATION_ID = 59100
         const val ACTION_STOP = "com.sujalx7.rustyrelay.STOP"
         const val EXTRA_TITLE = "title"
+        const val EXTRA_MEDIA_PROJECTION = "media_projection"
     }
 }

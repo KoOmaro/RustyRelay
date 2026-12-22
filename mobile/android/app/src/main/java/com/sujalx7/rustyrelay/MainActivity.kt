@@ -75,6 +75,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.media.projection.MediaProjectionManager
+import android.os.Handler
+import android.os.Looper
+import com.sujalx7.rustyrelay.audio.InternalAudioSender
 import com.sujalx7.rustyrelay.audio.MicSender
 import com.sujalx7.rustyrelay.audio.RelayClient
 import com.sujalx7.rustyrelay.discovery.MdnsBrowser
@@ -182,9 +186,69 @@ private fun detectUsbTetherInterface(): String? {
 class MainActivity : ComponentActivity() {
     private val client = RelayClient()
     private val micSender = MicSender()
+    private val internalAudioSender = InternalAudioSender()
     private lateinit var mdns: MdnsBrowser
     private var pendingMicTarget: String? = null
+    private var pendingInternalTarget: String? = null
     private val deepLinkHost = mutableStateOf("")
+
+    private val internalProjectionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            val target = pendingInternalTarget
+            pendingInternalTarget = null
+            if (res.resultCode == RESULT_OK && res.data != null && !target.isNullOrBlank()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val data = res.data!!
+                    val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                    // Android 14+ requires starting the mediaProjection foreground service BEFORE getMediaProjection.
+                    startStreamService("Streaming phone audio → $target", mediaProjection = true)
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        runCatching {
+                            val proj = mgr.getMediaProjection(res.resultCode, data)
+                            if (proj != null) {
+                                internalAudioSender.start(proj, target, ProtocolConstants.DEFAULT_AUDIO_PORT)
+                            }
+                        }
+                    }, 220L)
+                }
+            }
+        }
+
+    private val internalPermLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val target = pendingInternalTarget
+            if (granted && !target.isNullOrBlank()) {
+                launchInternalCapturePrompt()
+            } else {
+                pendingInternalTarget = null
+            }
+        }
+
+    private fun launchInternalCapturePrompt() {
+        val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        internalProjectionLauncher.launch(mgr.createScreenCaptureIntent())
+    }
+
+    private fun toggleInternalAudio(targetHost: String) {
+        if (internalAudioSender.state.value.streaming) {
+            internalAudioSender.stop()
+            if (!micSender.state.value.streaming && !client.state.value.connected) {
+                stopStreamService()
+            }
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val h = targetHost.trim()
+        if (h.isEmpty()) return
+        pendingInternalTarget = h
+        val hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            launchInternalCapturePrompt()
+        } else {
+            internalPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
 
     private fun handleDeepLink(intent: Intent?) {
         val data = intent?.data ?: return
@@ -302,12 +366,14 @@ class MainActivity : ComponentActivity() {
                             ConnectScreen(
                                 client = client,
                                 micSender = micSender,
+                                internalAudioSender = internalAudioSender,
                                 mdns = mdns,
                                 modifier = Modifier.padding(padding),
                                 onServiceStart = { label -> startStreamService(label) },
                                 onServiceStop = { stopStreamService() },
                                 onOpenTethering = { openTetheringSettings() },
                                 onToggleMic = { targetHost -> toggleMicStream(targetHost) },
+                                onToggleInternalAudio = { targetHost -> toggleInternalAudio(targetHost) },
                                 initialMicHost = deepLinkHost.value,
                             )
                         } else {
@@ -340,6 +406,7 @@ class MainActivity : ComponentActivity() {
         mdns.stop()
         client.stop()
         micSender.stop()
+        internalAudioSender.stop()
         stopStreamService()
         super.onDestroy()
     }
@@ -357,9 +424,10 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
-    private fun startStreamService(label: String) {
+    private fun startStreamService(label: String, mediaProjection: Boolean = false) {
         val intent = Intent(this, RelayForegroundService::class.java).apply {
             putExtra(RelayForegroundService.EXTRA_TITLE, label)
+            putExtra(RelayForegroundService.EXTRA_MEDIA_PROJECTION, mediaProjection)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
@@ -380,16 +448,19 @@ class MainActivity : ComponentActivity() {
 private fun ConnectScreen(
     client: RelayClient,
     micSender: MicSender,
+    internalAudioSender: InternalAudioSender,
     mdns: MdnsBrowser,
     modifier: Modifier,
     onServiceStart: (String) -> Unit,
     onServiceStop: () -> Unit,
     onOpenTethering: () -> Unit,
     onToggleMic: (String) -> Unit,
+    onToggleInternalAudio: (String) -> Unit,
     initialMicHost: String = "",
 ) {
     val snap by client.state.collectAsState()
     val micSnap by micSender.state.collectAsState()
+    val internalSnap by internalAudioSender.state.collectAsState()
     val servers by mdns.servers.collectAsState()
     val micReceivers by mdns.micReceivers.collectAsState()
     val cs = MaterialTheme.colorScheme
@@ -773,6 +844,85 @@ private fun ConnectScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(if (micSnap.streaming) "Stop Mic Stream" else "Send Phone Mic to PC")
+                }
+            }
+        }
+
+        // Send Phone Internal Audio -> PC Receiver (Issue #1: AudioPlaybackCapture API)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = cs.surface),
+            border = BorderStroke(1.dp, cs.outline),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().animateContentSize(),
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Send Phone Audio to PC", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                Text(
+                    when {
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ->
+                            "Requires Android 10 or newer (AudioPlaybackCapture API)."
+                        internalSnap.streaming ->
+                            "${internalSnap.status} (${internalSnap.packetsSent} pkts)"
+                        internalSnap.error != null ->
+                            internalSnap.error!!
+                        else ->
+                            "Stream music, videos, and games from your phone to PC speakers (UDP 59100). Independent of Mic mode. Some DRM apps may block capture."
+                    },
+                    fontSize = 12.sp,
+                    color = when {
+                        internalSnap.reconnecting -> cs.primary
+                        internalSnap.streaming -> RrLive
+                        internalSnap.error != null -> RrDanger
+                        else -> cs.onSurfaceVariant
+                    },
+                )
+                if (micReceivers.isNotEmpty()) {
+                    micReceivers.forEach { rx ->
+                        val isUsb = rx.host.startsWith("10.") || rx.host.startsWith("172.")
+                        val tag = if (isUsb) "USB" else "Wi-Fi"
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = cs.background),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (internalSnap.streaming && host == rx.host) RrLive else cs.outline,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    host = rx.host
+                                    onToggleInternalAudio(rx.host)
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column {
+                                    Text("${rx.name} · $tag", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                                    Text("${rx.host}:59100", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = cs.onSurfaceVariant)
+                                }
+                                Text(
+                                    if (internalSnap.streaming && host == rx.host) "LIVE" else "Send Audio",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (internalSnap.streaming && host == rx.host) RrLive else cs.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+                Button(
+                    onClick = { onToggleInternalAudio(host) },
+                    enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && (internalSnap.streaming || host.isNotBlank()),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (internalSnap.streaming) RrDanger else cs.primary,
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (internalSnap.streaming) "Stop Phone Audio" else "Send Phone Audio to PC")
                 }
             }
         }

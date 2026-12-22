@@ -110,4 +110,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" artifacts/*/* --clobber
+          gh release upload "${GITHUB_REF_NAME}" artifacts/*/* -R "${{ github.repository }}" --clobber
