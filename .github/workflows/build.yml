@@ -12,27 +12,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  test:
-    name: Core Tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install Linux audio/window deps
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libxkbcommon-dev libwayland-dev
-      - name: Run workspace tests
-        run: cargo test --workspace
-
   build-linux:
-    name: Build Linux (x86_64)
-    needs: test
+    name: Build & Test Linux (x86_64)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +22,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libxkbcommon-dev libwayland-dev
+      - name: Run workspace tests
+        run: cargo test --workspace
       - name: Build rustyrelay-native (release)
         run: cargo build --release --manifest-path crates/rustyrelay-native/Cargo.toml
       - name: Build rustyrelay-cli (release)
@@ -57,10 +40,29 @@ jobs:
           name: rustyrelay-linux-x86_64
           path: dist/RustyRelay-linux-x86_64.tar.gz
 
+  build-windows:
+    name: Build & Test Windows (x86_64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run workspace tests
+        run: cargo test --workspace
+      - name: Build rustyrelay-native (release)
+        run: cargo build --release --manifest-path crates/rustyrelay-native/Cargo.toml
+      - name: Package Windows zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path target/release/rustyrelay-native.exe -DestinationPath dist/RustyRelay-windows-x86_64.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustyrelay-windows-x86_64
+          path: dist/RustyRelay-windows-x86_64.zip
+
   build-macos:
-    name: Build macOS (Apple Silicon & Intel)
-    needs: test
-    runs-on: macos-latest
+    name: Build & Test macOS (Apple Silicon & Intel)
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
@@ -74,6 +76,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Run workspace tests (native x86_64)
+        if: matrix.target == 'x86_64-apple-darwin'
+        run: cargo test --workspace
       - name: Build rustyrelay-native (release)
         run: cargo build --release --target ${{ matrix.target }} --manifest-path crates/rustyrelay-native/Cargo.toml
       - name: Build rustyrelay-cli (release)
@@ -89,25 +94,6 @@ jobs:
         with:
           name: rustyrelay-${{ matrix.arch_label }}
           path: dist/RustyRelay-${{ matrix.arch_label }}.tar.gz
-
-  build-windows:
-    name: Build Windows (x86_64)
-    needs: test
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build rustyrelay-native (release)
-        run: cargo build --release --manifest-path crates/rustyrelay-native/Cargo.toml
-      - name: Package Windows zip
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path target/release/rustyrelay-native.exe -DestinationPath dist/RustyRelay-windows-x86_64.zip -Force
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rustyrelay-windows-x86_64
-          path: dist/RustyRelay-windows-x86_64.zip
 
   publish-release:
     name: Attach Cross-Platform Assets to Tag Release
