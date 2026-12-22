@@ -125,16 +125,15 @@ gradle assembleDebug
 
 ---
 
-### Star History
+## Star History
 
-<a href="https://www.star-history.com/#Sujalx77/RustyRelay&Date">
+<a href="https://www.star-history.com/?repos=Sujalx77%2FRustyRelay&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Sujalx77/RustyRelay&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Sujalx77/RustyRelay&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Sujalx77/RustyRelay&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Sujalx77/RustyRelay&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Sujalx77/RustyRelay&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Sujalx77/RustyRelay&type=date&legend=top-left" />
  </picture>
 </a>
-
 ---
 
 <p align="center">
