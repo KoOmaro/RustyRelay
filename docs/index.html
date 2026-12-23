@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RustyRelay — Stream PC audio to your phone</title>
+<meta name="description" content="RustyRelay streams live audio between your PC, Android phone and any phone browser over local Wi-Fi or USB. ~58 MB RAM, zero ads, zero cloud servers.">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header" id="header">
+  <div class="nav">
+    <a class="brand" href="#top">
+      <img src="assets/logo.png" alt="" width="30" height="30">
+      <span>RustyRelay</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#how">How it works?</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQs</a>
+    </nav>
+    <a class="btn btn-primary btn-sm js-download" href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Setup-v0.2.1-win64.exe">Download</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <p class="eyebrow" data-reveal>v0.2.1 · Free &amp; open source</p>
+      <h1 data-reveal>Stream PC audio<br>to your phone.</h1>
+      <p class="hero-sub" data-reveal>Send live audio from your PC to Android or any phone browser over Wi-Fi or USB. Native Rust, about 58&nbsp;MB of RAM, no ads, no account, no cloud server in the middle.</p>
+      <div class="hero-actions" data-reveal>
+        <a class="btn btn-primary btn-lg js-download" href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Setup-v0.2.1-win64.exe">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.5v7.2M8 8.7 4.9 5.6M8 8.7l3.1-3.1M2.8 10.2v2.4a1.4 1.4 0 0 0 1.4 1.4h7.6a1.4 1.4 0 0 0 1.4-1.4v-2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="js-download-label">Download v0.2.1</span>
+        </a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/Sujalx77/RustyRelay" target="_blank" rel="noreferrer">View on GitHub</a>
+      </div>
+      <p class="hero-note" data-reveal>Windows · Linux · macOS · Android 8+ · no admin rights needed</p>
+
+      <div class="window-wrap" data-reveal>
+        <div class="window" role="img" aria-label="The RustyRelay desktop app while streaming: Send tab with audio quality, connected browser, Browser Listen QR code, signal monitor and live stats.">
+          <div class="window-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window-tab"><span class="tab-dot"></span>RustyRelay <em>0.2.1</em></span>
+            <span class="window-url"><span class="url-scheme">http://</span>192.168.1.24:8080<span class="url-tag">Browser Listen</span></span>
+            <span class="window-chips"><span class="chip">Studio · 48 kHz</span><span class="chip chip-live">Receiving</span></span>
+          </div>
+          <div class="window-shot">
+            <img src="assets/screenshot-pc.png" alt="RustyRelay on Windows: Send tab, connected browser, Browser Listen QR code and live packet stats." width="976" height="660">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Platform strip -->
+  <section class="strip">
+    <div class="container">
+      <p class="strip-label" data-reveal>Runs on the hardware you already own:</p>
+      <div class="marquee" data-reveal>
+        <div class="marquee-track">
+          <div class="marquee-row">
+            <span class="tile">Windows 10 / 11</span>
+            <span class="tile">Linux x86_64</span>
+            <span class="tile">macOS arm64 · Intel</span>
+            <span class="tile">Android 8.0+</span>
+            <span class="tile">Any phone browser</span>
+            <span class="tile">USB tethering</span>
+          </div>
+          <div class="marquee-row" aria-hidden="true">
+            <span class="tile">Windows 10 / 11</span>
+            <span class="tile">Linux x86_64</span>
+            <span class="tile">macOS arm64 · Intel</span>
+            <span class="tile">Android 8.0+</span>
+            <span class="tile">Any phone browser</span>
+            <span class="tile">USB tethering</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats-section">
+    <div class="container">
+      <div class="stats" data-reveal>
+        <div class="stat"><span class="stat-value" data-count="58" data-prefix="~">~58<span>MB</span></span><span class="stat-label">RAM in use, 6× lighter than Electron</span></div>
+        <div class="stat"><span class="stat-value" data-count="20">20<span>ms</span></span><span class="stat-label">Live audio latency on local Wi-Fi</span></div>
+        <div class="stat"><span class="stat-value">0<span>%</span></span><span class="stat-label">GPU while it sits in the tray</span></div>
+        <div class="stat"><span class="stat-value">0<span>ads</span></span><span class="stat-label">No accounts, no tracking, local only</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modes -->
+  <section class="section" id="how">
+    <div class="container">
+      <h2 data-reveal>Send. Receive. <span class="accent">Listen.</span></h2>
+      <div class="mode-grid">
+        <article class="card mode-card" data-reveal>
+          <h3>PC → Phone &amp; Browser</h3>
+          <p>Press Start on the PC. The Android app and the zero-install browser player then run at the same time, and each one reconnects on its own after a drop.</p>
+          <div class="shot"><img src="assets/tutorial_pc_to_phone.png" alt="Guide 1: start on PC, tap the PC name in the Android app, or scan the QR code to listen in the browser." loading="lazy"></div>
+        </article>
+        <article class="card mode-card" data-reveal>
+          <h3>Phone Mic → PC</h3>
+          <p>Use the phone as a wireless microphone. Scan the QR deep-link, pick the card marked (Mic), and RustyRelay routes the sound through VB-Cable or BlackHole without a prompt.</p>
+          <div class="shot"><img src="assets/tutorial_phone_mic.png" alt="Guide 2: phone microphone connected to the PC over Wi-Fi with silent VB-Cable routing." loading="lazy"></div>
+        </article>
+        <article class="card mode-card mode-wide" data-reveal>
+          <div class="mode-copy">
+            <h3>Phone Audio → PC</h3>
+            <p>Play music, videos or games on Android and hear them on the PC speakers. AudioPlaybackCapture keeps the stream alive in the background and reconnects after a network hop.</p>
+            <p class="fine">Android 10 or newer (API 29) is needed for app audio capture. RustyRelay records audio only, never video or screen pixels.</p>
+          </div>
+          <div class="shot"><img src="assets/tutorial_phone_audio.png" alt="Guide 3: Android audio captured and sent to the PC speakers, with background streaming and auto-reconnect." loading="lazy"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section class="section" id="features">
+    <div class="container">
+      <h2 data-reveal>The whole app, in <span class="accent">four screens.</span></h2>
+      <p class="section-sub" data-reveal>No dashboard to learn. Connect, watch the graph, listen, adjust.</p>
+      <div class="gallery">
+        <figure class="card gallery-card" data-reveal>
+          <div class="shot shot-tall"><img src="assets/screenshot-android-connect.png" alt="RustyRelay for Android, Connect tab: discovered PCs, direct address with port 59101 and buffer presets." loading="lazy"></div>
+          <figcaption>One-tap connect over Wi-Fi or USB, with a live buffer preset.</figcaption>
+        </figure>
+        <figure class="card gallery-card" data-reveal>
+          <div class="shot shot-tall"><img src="assets/screenshot-android-graph.png" alt="RustyRelay for Android, latency graph: 20 ms and 0.0% packet loss over USB tethering." loading="lazy"></div>
+          <figcaption>Real-time latency and packet loss, measured while you listen.</figcaption>
+        </figure>
+        <figure class="card gallery-card" data-reveal>
+          <div class="shot shot-tall"><img src="assets/screenshot-browser.png" alt="Browser Listen receiver playing audio in a phone browser, no install needed." loading="lazy"></div>
+          <figcaption>Browser Listen: a WebAudio receiver, opened from a QR code.</figcaption>
+        </figure>
+        <figure class="card gallery-card" data-reveal>
+          <div class="shot shot-tall"><img src="assets/screenshot-android-settings.png" alt="RustyRelay for Android, Settings tab: audio quality, network ports, themes and updates." loading="lazy"></div>
+          <figcaption>Quality, ports, theme and updates, all on one page.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing / free -->
+  <section class="section" id="pricing">
+    <div class="container">
+      <h2 data-reveal>Free. Open source. <span class="accent">Yours.</span></h2>
+      <p class="section-sub" data-reveal>No subscription, no account, no server between your devices. MIT licence, every release.</p>
+      <div class="card plan-card" data-reveal>
+        <div class="plan-grid">
+          <div class="plan-copy">
+            <h3>A local audio relay, without another cloud bill.</h3>
+            <p>Everything you need to move sound between the devices on your desk.</p>
+            <p class="list-title">What’s included?</p>
+            <ul class="list">
+              <li>Native Rust UI, about 58 MB RAM and 0% GPU in tray mode</li>
+              <li>PC → phone, phone audio → PC, and phone mic → PC</li>
+              <li>Zero-install Browser Listen with a QR code</li>
+              <li>Studio, Balanced, Data Saver and Ultra Saver presets</li>
+              <li>PIN pairing with rate limiting, local network only</li>
+              <li>Every future update, full MIT source on GitHub</li>
+            </ul>
+          </div>
+          <div class="plan-box">
+            <span class="plan-tag">Latest release</span>
+            <p class="price"><span class="price-amount">$0</span><span class="price-unit">free forever</span></p>
+            <p class="plan-line"><span class="mono">v0.2.1</span> · MIT licence · 4.64 MB installer</p>
+            <p class="plan-desc">Download once, keep it forever. Updates are optional and never expire.</p>
+            <a class="btn btn-primary btn-block js-download" href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Setup-v0.2.1-win64.exe">Download v0.2.1</a>
+            <p class="plan-small">Windows, Linux, macOS and Android</p>
+            <p class="plan-small plan-small-quiet">Not on Windows? <a href="#downloads">Pick your build</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Downloads -->
+  <section class="section" id="downloads">
+    <div class="container">
+      <h2 data-reveal>Pick your <span class="accent">platform.</span></h2>
+      <p class="section-sub" data-reveal>Direct links to the v0.2.1 release. No store, no account, no administrator prompt.</p>
+      <div class="dl-grid">
+        <article class="card dl-card" data-reveal>
+          <h3>Windows</h3>
+          <p class="dl-meta">10 / 11 · x64 · no WebView2</p>
+          <ul class="dl-list">
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Setup-v0.2.1-win64.exe">Installer <span>4.64 MB</span></a></li>
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Portable-v0.2.1-win64.exe">Portable <span>16.69 MB</span></a></li>
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-windows-x86_64.zip">Zip build <span>3.21 MB</span></a></li>
+          </ul>
+        </article>
+        <article class="card dl-card" data-reveal>
+          <h3>Linux</h3>
+          <p class="dl-meta">x86_64 · GUI and CLI</p>
+          <ul class="dl-list">
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-linux-x86_64.tar.gz">tar.gz <span>5.49 MB</span></a></li>
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/tag/v0.2.1">Release notes <span>v0.2.1</span></a></li>
+          </ul>
+        </article>
+        <article class="card dl-card" data-reveal>
+          <h3>macOS</h3>
+          <p class="dl-meta">13.1 or later</p>
+          <ul class="dl-list">
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-macos-arm64.tar.gz">Apple Silicon <span>4.07 MB</span></a></li>
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-macos-x86_64.tar.gz">Intel <span>4.17 MB</span></a></li>
+          </ul>
+        </article>
+        <article class="card dl-card" data-reveal>
+          <h3>Android</h3>
+          <p class="dl-meta">8.0+ · app audio needs 10+</p>
+          <ul class="dl-list">
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-v0.2.1-android.apk">APK <span>14.90 MB</span></a></li>
+            <li><a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/SHA256SUMS.txt">SHA-256 checksums <span>txt</span></a></li>
+          </ul>
+        </article>
+      </div>
+      <p class="dl-note" data-reveal>Verify the download with <a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/SHA256SUMS.txt">SHA256SUMS.txt</a>. Zero administrator rights required.</p>
+    </div>
+  </section>
+
+  <!-- Security -->
+  <section class="section section-tight">
+    <div class="container">
+      <div class="card security" data-reveal>
+        <div class="security-head">
+          <h2>Local by design.</h2>
+          <p>Your audio stays on your own network. There is no relay server to trust, and no account to create.</p>
+        </div>
+        <ul class="security-grid">
+          <li><span>LAN only</span>Wi-Fi or USB tethering, no external server</li>
+          <li><span>CSWSH check</span>Origin matched against Host on every socket</li>
+          <li><span>PIN pairing</span>Constant-time compare, 5 tries per 30 seconds</li>
+          <li><span>Headers</span>CSP, HSTS, frame deny and nosniff set by default</li>
+          <li><span>Encryption</span>ChaCha20-Poly1305 AEAD module for the audio path</li>
+          <li><span>No tracking</span>No ads, no analytics, no accounts</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="container container-faq">
+      <h2 data-reveal>Questions, <span class="accent">answered.</span></h2>
+      <div class="faq" data-reveal>
+        <details class="faq-item">
+          <summary>Does it work without internet?</summary>
+          <div class="faq-body"><p>Yes. RustyRelay talks over your local Wi-Fi or a USB tether, so nothing leaves the room. USB tethering needs no internet at all.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Why does Android ask for a “Share screen” popup?</summary>
+          <div class="faq-body"><p>Google requires MediaProjection consent before an app may capture its own audio. RustyRelay captures audio only. No video, screenshot or screen pixel is recorded or sent.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>I hear my own voice in Phone Mic mode. How do I fix it?</summary>
+          <div class="faq-body"><p>Install the free VB-Cable on Windows or BlackHole on macOS. RustyRelay then routes the phone mic to <span class="mono">CABLE Input</span>, and you pick <span class="mono">CABLE Output</span> as the microphone in Discord, Zoom or OBS.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Does it need WebView2 or admin rights?</summary>
+          <div class="faq-body"><p>No. The interface is native Rust (eframe and egui). The installer stays per-user and never asks for administrator access.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Which quality should I pick?</summary>
+          <div class="faq-body"><p>Studio sends 48 kHz stereo at about 1.5 Mbps. Balanced is around 768 kbps, Data Saver 384 kbps and Ultra Saver 256 kbps for a weak link. You can change the preset while streaming.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Can I use the browser instead of the Android app?</summary>
+          <div class="faq-body"><p>Yes. Switch on Browser Listen, scan the QR code with the phone camera, and the browser page plays the stream. The Android app can listen at the same time.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>What about an iPhone?</summary>
+          <div class="faq-body"><p>Use Browser Listen. There is no native iOS app yet, but any modern phone browser can open the receiver page.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Is it really free?</summary>
+          <div class="faq-body"><p>Yes. RustyRelay is MIT licensed and free to use, change and share. The source lives at <a href="https://github.com/Sujalx77/RustyRelay">github.com/Sujalx77/RustyRelay</a>.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Closing CTA -->
+  <section class="cta">
+    <div class="container">
+      <h2 data-reveal>Ready to hear your PC<br>on every device?</h2>
+      <a class="btn btn-primary btn-lg js-download" data-reveal href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/RustyRelay-Setup-v0.2.1-win64.exe">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.5v7.2M8 8.7 4.9 5.6M8 8.7l3.1-3.1M2.8 10.2v2.4a1.4 1.4 0 0 0 1.4 1.4h7.6a1.4 1.4 0 0 0 1.4-1.4v-2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="js-download-label">Download for Windows</span>
+      </a>
+      <p class="cta-note" data-reveal>v0.2.1 · Windows · Linux · macOS · Android</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container container-wide">
+    <div class="card footer-card" data-reveal>
+      <div class="footer-brand">
+        <img src="assets/logo.png" alt="" width="44" height="44">
+        <span>RustyRelay</span>
+      </div>
+
+      <div class="footer-grid">
+        <div class="footer-sub">
+          <p class="footer-title">Get RustyRelay Updates.</p>
+          <form class="subscribe" onsubmit="return false">
+            <label class="sr-only" for="email">Email address</label>
+            <input id="email" type="email" name="email" placeholder="Email address" autocomplete="email">
+            <button type="button" aria-label="Subscribe">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8h10M9.2 4.7 12.5 8l-3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </form>
+          <p class="footer-small">Product updates only. No spam.</p>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#downloads">Download</a>
+          <a href="#how">How it works</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQs</a>
+        </nav>
+        <nav class="footer-links" aria-label="Resources">
+          <a href="https://github.com/Sujalx77/RustyRelay" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/Sujalx77/RustyRelay/releases/tag/v0.2.1" target="_blank" rel="noreferrer">Releases</a>
+          <a href="https://github.com/Sujalx77/RustyRelay/releases/download/v0.2.1/SHA256SUMS.txt" target="_blank" rel="noreferrer">Checksums</a>
+          <a href="https://github.com/Sujalx77/RustyRelay" target="_blank" rel="noreferrer">MIT licence</a>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© RustyRelay 2026, All Rights Reserved</p>
+        <p class="footer-made">Made by Sujal<span aria-hidden="true">🌸</span> · <a href="https://github.com/Sujalx77/RustyRelay" target="_blank" rel="noreferrer">github.com/Sujalx77/RustyRelay</a></p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
