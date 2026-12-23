@@ -72,15 +72,16 @@ impl AudioCodec for Pcm16Codec {
             )));
         }
         out.clear();
-        out.reserve(byte_len);
-        for &sample in pcm_f32 {
+        out.resize(byte_len, 0);
+        // Write into the pre-sized buffer to skip a capacity check per sample.
+        for (chunk, &sample) in out.chunks_exact_mut(2).zip(pcm_f32) {
             let clamped = if sample.is_finite() {
                 sample.clamp(-1.0, 1.0)
             } else {
                 0.0
             };
             let q = (clamped * i16::MAX as f32).round() as i16;
-            out.extend_from_slice(&q.to_le_bytes());
+            chunk.copy_from_slice(&q.to_le_bytes());
         }
         Ok(())
     }

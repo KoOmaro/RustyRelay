@@ -115,6 +115,12 @@ enum Commands {
         #[arg(long, value_enum, default_value_t = LatencyArg::Balanced)]
         latency: LatencyArg,
     },
+    /// Run a fixed-input benchmark of the audio codec and crypto paths.
+    Bench {
+        /// Number of audio frames to process.
+        #[arg(long, default_value_t = 20_000)]
+        frames: usize,
+    },
     /// Discover RustyRelay devices on the local network via mDNS.
     Discover {
         /// How many seconds to listen for mDNS advertisements.
@@ -184,6 +190,7 @@ fn main() {
             name,
             latency,
         } => cmd_receive(device, bind, port, connect, pin, name, latency.into()),
+        Commands::Bench { frames } => cmd_bench(frames),
         Commands::Discover { timeout } => cmd_discover(timeout),
     };
 
@@ -341,5 +348,91 @@ fn cmd_receive(
             stats.elapsed_secs
         );
     })?;
+    Ok(())
+}
+const BENCH_SAMPLE_RATE: u32 = 48_000;
+const BENCH_CHANNELS: u16 = 2;
+const BENCH_FRAME_SAMPLES: usize = 320;
+
+fn bench_frame(phase: usize) -> Vec<f32> {
+    let total = BENCH_FRAME_SAMPLES * usize::from(BENCH_CHANNELS);
+    (0..total)
+        .map(|i| {
+            let n = (phase + i) as f32;
+            let angle = n * 0.017_453_293;
+            angle.sin() * 0.5 + angle.cos() * 0.2
+        })
+        .collect()
+}
+
+fn cmd_bench(frames: usize) -> Result<(), Box<dyn std::error::Error>> {
+    use rustyrelay_core::{AudioCodec, Pcm16Codec, SessionCipher};
+
+    if frames == 0 {
+        return Err("frames must be greater than 0".into());
+    }
+
+    let mut codec = Pcm16Codec::new(BENCH_SAMPLE_RATE, BENCH_CHANNELS, BENCH_FRAME_SAMPLES)?;
+    let cipher = SessionCipher::from_passphrase("482910")?;
+    let pcm = bench_frame(0);
+    let samples_per_frame = pcm.len();
+    let mut wire = Vec::with_capacity(samples_per_frame * 2);
+    let mut decoded = Vec::with_capacity(samples_per_frame);
+    let mut checksum = 0u64;
+    let per_frame = |d: std::time::Duration| d.as_secs_f64() * 1_000_000.0 / frames as f64;
+
+    println!(
+        "[rustyrelay] bench: {frames} frames of {BENCH_FRAME_SAMPLES} samples x {BENCH_CHANNELS} ch (encode, encrypt, decrypt, decode)"
+    );
+
+    let start = std::time::Instant::now();
+    for _ in 0..frames {
+        codec.encode(&pcm, &mut wire)?;
+        checksum = checksum.wrapping_add(wire.len() as u64);
+    }
+    let encode = start.elapsed();
+
+    let mut sealed = Vec::new();
+    let start = std::time::Instant::now();
+    for _ in 0..frames {
+        sealed = cipher.encrypt(0, 1, &wire)?;
+        checksum = checksum.wrapping_add(sealed.len() as u64);
+    }
+    let encrypt = start.elapsed();
+
+    let start = std::time::Instant::now();
+    for _ in 0..frames {
+        let opened = cipher.decrypt(0, 1, &sealed)?;
+        checksum = checksum.wrapping_add(opened.len() as u64);
+    }
+    let decrypt = start.elapsed();
+
+    let start = std::time::Instant::now();
+    for _ in 0..frames {
+        codec.decode(&sealed, &mut decoded)?;
+        checksum = checksum.wrapping_add(decoded.len() as u64);
+    }
+    let decode = start.elapsed();
+
+    let start = std::time::Instant::now();
+    for _ in 0..frames {
+        codec.encode(&pcm, &mut wire)?;
+        let packet = cipher.encrypt(0, 1, &wire)?;
+        let opened = cipher.decrypt(0, 1, &packet)?;
+        codec.decode(&opened, &mut decoded)?;
+        checksum = checksum.wrapping_add(decoded[0].to_bits() as u64);
+    }
+    let combined = start.elapsed();
+
+    println!("[rustyrelay] bench: stage timings (microseconds per frame)");
+    println!("[rustyrelay] bench:   encode  {:>8.3} us", per_frame(encode));
+    println!("[rustyrelay] bench:   encrypt {:>8.3} us", per_frame(encrypt));
+    println!("[rustyrelay] bench:   decrypt {:>8.3} us", per_frame(decrypt));
+    println!("[rustyrelay] bench:   decode  {:>8.3} us", per_frame(decode));
+    println!(
+        "[rustyrelay] bench: total={:.3}s  per_frame={:.3}us  checksum={checksum:016x}",
+        combined.as_secs_f64(),
+        per_frame(combined)
+    );
     Ok(())
 }
