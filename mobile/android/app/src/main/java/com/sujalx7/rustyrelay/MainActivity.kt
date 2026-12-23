@@ -21,6 +21,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,10 +115,10 @@ private fun detectUsbTetherPeers(): List<String> {
 }
 
 private fun classifyTransport(ip: String): String {
-    return if (ip.startsWith("192.168.42.") || ip.startsWith("192.168.137.") || ip.startsWith("10.")) {
-        "USB"
-    } else {
-        "Wi-Fi"
+    return when {
+        ip.startsWith("192.168.137.") -> "Hotspot"
+        ip.startsWith("192.168.42.") || ip.startsWith("10.") -> "USB"
+        else -> "Wi-Fi"
     }
 }
 
@@ -523,13 +524,15 @@ private fun ConnectScreen(
     var volume by remember { mutableFloatStateOf(1f) }
     var muted by remember { mutableStateOf(false) }
     var autoRefresh by remember { mutableStateOf(true) }
+    var activeMode by remember { mutableIntStateOf(0) } // 0 = Listen, 1 = Mic, 2 = Send Audio
     val usbInfo = remember { detectUsbTetherInterface() }
     val usbPeers = remember { detectUsbTetherPeers() }
 
     LaunchedEffect(autoRefresh, snap.connected) {
         while (autoRefresh && !snap.connected) {
             delay(10_000)
-            mdns.refresh()
+            // Keep existing discovered PCs visible instead of clearing & blinking every 10s.
+            mdns.keepAliveScan()
         }
     }
 
@@ -562,6 +565,22 @@ private fun ConnectScreen(
             }
         }
 
+        // Clean 3-mode selector so Listen, Mic, and Send Audio don't crowd one long screen.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("Listen", "Mic → PC", "Audio → PC").forEachIndexed { idx, label ->
+                FilterChip(
+                    selected = activeMode == idx,
+                    onClick = { activeMode = idx },
+                    label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        if (activeMode == 0) {
         // Discovered PCs — ONE TAP CONNECTS!
         Card(
             colors = CardDefaults.cardColors(containerColor = cs.surface),
@@ -829,6 +848,95 @@ private fun ConnectScreen(
                 }
             }
         }
+        } // end activeMode == 0 (Listen)
+
+        if (activeMode == 1) {
+        // Discovered PCs for Phone Mic -> PC (one tap starts streaming mic!)
+        val micTargets = remember(micReceivers, servers) {
+            val seen = HashSet<String>()
+            buildList {
+                micReceivers.forEach { if (seen.add(it.host)) add(it to true) }
+                servers.forEach { if (seen.add(it.host)) add(it to false) }
+            }
+        }
+        Card(
+            colors = CardDefaults.cardColors(containerColor = cs.surface),
+            border = BorderStroke(1.dp, cs.outline),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Discovered PCs", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilterChip(
+                            selected = autoRefresh,
+                            onClick = { autoRefresh = !autoRefresh },
+                            label = { Text(if (autoRefresh) "Auto" else "Manual", fontSize = 11.sp) },
+                        )
+                        OutlinedButton(onClick = { mdns.refresh() }) {
+                            Text("Refresh", fontSize = 12.sp)
+                        }
+                    }
+                }
+                if (micTargets.isEmpty()) {
+                    Text(
+                        "No PC found yet. On PC open Receive Audio / Mic → click Start Receiving, or tap Refresh.",
+                        fontSize = 12.sp,
+                        color = cs.onSurfaceVariant,
+                    )
+                } else {
+                    micTargets.forEach { (rx, isReceiver) ->
+                        val tag = classifyTransport(rx.host)
+                        val isLiveHere = micSnap.streaming && host == rx.host
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(cs.background, RoundedCornerShape(8.dp))
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isLiveHere) RrLive else cs.outline,
+                                    shape = RoundedCornerShape(8.dp),
+                                )
+                                .clickable {
+                                    host = rx.host
+                                    onToggleMic(rx.host)
+                                }
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (isLiveHere) {
+                                        Canvas(modifier = Modifier.size(8.dp)) {
+                                            drawCircle(color = RrLive)
+                                        }
+                                    }
+                                    Text("${rx.name} · $tag", fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                                }
+                                Text(
+                                    "${rx.host}:59100${if (isReceiver) " · Ready" else " · Tap to stream"}",
+                                    fontSize = 11.sp,
+                                    color = cs.onSurfaceVariant,
+                                    fontFamily = FontFamily.Monospace,
+                                )
+                            }
+                            Text(
+                                if (isLiveHere) "LIVE" else "Stream Mic",
+                                color = if (isLiveHere) RrLive else cs.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         // Wireless Phone Microphone -> PC Receiver
         Card(
@@ -841,7 +949,7 @@ private fun ConnectScreen(
                 Text("Wireless Microphone (Phone → PC)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                 Text(
                     if (micSnap.streaming) "${micSnap.status} (${micSnap.packetsSent} pkts)"
-                    else micSnap.error ?: "Tap a PC listening for Mic below, scan the PC's Mic QR, or enter an IP.",
+                    else micSnap.error ?: "Tap a PC above, scan the PC's Mic QR, or enter an IP below.",
                     fontSize = 12.sp,
                     color = when {
                         micSnap.streaming -> RrLive
@@ -849,42 +957,17 @@ private fun ConnectScreen(
                         else -> cs.onSurfaceVariant
                     },
                 )
-                if (micReceivers.isNotEmpty()) {
-                    micReceivers.forEach { rx ->
-                        val isUsb = rx.host.startsWith("10.") || rx.host.startsWith("172.")
-                        val tag = if (isUsb) "USB" else "Wi-Fi"
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = cs.background),
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, if (micSnap.streaming && host == rx.host) RrLive else cs.outline),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    host = rx.host
-                                    onToggleMic(rx.host)
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Column {
-                                    Text("${rx.name} · $tag", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                                    Text("${rx.host}:59100", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = cs.onSurfaceVariant)
-                                }
-                                Text(
-                                    if (micSnap.streaming && host == rx.host) "LIVE" else "Stream Mic",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (micSnap.streaming && host == rx.host) RrLive else cs.primary,
-                                )
-                            }
-                        }
-                    }
-                }
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    label = { Text("PC IP Address") },
+                    singleLine = true,
+                    enabled = !micSnap.streaming,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Button(
                     onClick = { onToggleMic(host) },
+                    enabled = micSnap.streaming || host.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (micSnap.streaming) RrDanger else cs.primary,
                     ),
@@ -892,6 +975,95 @@ private fun ConnectScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(if (micSnap.streaming) "Stop Mic Stream" else "Send Phone Mic to PC")
+                }
+            }
+        }
+        } // end activeMode == 1 (Mic)
+
+        if (activeMode == 2) {
+        // Discovered PCs for Phone Internal Audio -> PC (one tap starts streaming audio!)
+        val audioTargets = remember(micReceivers, servers) {
+            val seen = HashSet<String>()
+            buildList {
+                micReceivers.forEach { if (seen.add(it.host)) add(it to true) }
+                servers.forEach { if (seen.add(it.host)) add(it to false) }
+            }
+        }
+        Card(
+            colors = CardDefaults.cardColors(containerColor = cs.surface),
+            border = BorderStroke(1.dp, cs.outline),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Discovered PCs", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilterChip(
+                            selected = autoRefresh,
+                            onClick = { autoRefresh = !autoRefresh },
+                            label = { Text(if (autoRefresh) "Auto" else "Manual", fontSize = 11.sp) },
+                        )
+                        OutlinedButton(onClick = { mdns.refresh() }) {
+                            Text("Refresh", fontSize = 12.sp)
+                        }
+                    }
+                }
+                if (audioTargets.isEmpty()) {
+                    Text(
+                        "No PC found yet. On PC open Receive Audio / Mic → click Start Receiving, or tap Refresh.",
+                        fontSize = 12.sp,
+                        color = cs.onSurfaceVariant,
+                    )
+                } else {
+                    audioTargets.forEach { (rx, isReceiver) ->
+                        val tag = classifyTransport(rx.host)
+                        val isLiveHere = internalSnap.streaming && host == rx.host
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(cs.background, RoundedCornerShape(8.dp))
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isLiveHere) RrLive else cs.outline,
+                                    shape = RoundedCornerShape(8.dp),
+                                )
+                                .clickable {
+                                    host = rx.host
+                                    onToggleInternalAudio(rx.host)
+                                }
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (isLiveHere) {
+                                        Canvas(modifier = Modifier.size(8.dp)) {
+                                            drawCircle(color = RrLive)
+                                        }
+                                    }
+                                    Text("${rx.name} · $tag", fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                                }
+                                Text(
+                                    "${rx.host}:59100${if (isReceiver) " · Ready" else " · Tap to stream"}",
+                                    fontSize = 11.sp,
+                                    color = cs.onSurfaceVariant,
+                                    fontFamily = FontFamily.Monospace,
+                                )
+                            }
+                            Text(
+                                if (isLiveHere) "LIVE" else "Send Audio",
+                                color = if (isLiveHere) RrLive else cs.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -914,7 +1086,7 @@ private fun ConnectScreen(
                         internalSnap.error != null ->
                             internalSnap.error!!
                         else ->
-                            "Stream music, videos, and games from your phone to PC speakers (UDP 59100). Independent of Mic mode. Some DRM apps may block capture."
+                            "Tap a PC above or enter its IP below to stream music, videos, and games to PC speakers (UDP 59100)."
                     },
                     fontSize = 12.sp,
                     color = when {
@@ -924,43 +1096,14 @@ private fun ConnectScreen(
                         else -> cs.onSurfaceVariant
                     },
                 )
-                if (micReceivers.isNotEmpty()) {
-                    micReceivers.forEach { rx ->
-                        val isUsb = rx.host.startsWith("10.") || rx.host.startsWith("172.")
-                        val tag = if (isUsb) "USB" else "Wi-Fi"
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = cs.background),
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (internalSnap.streaming && host == rx.host) RrLive else cs.outline,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    host = rx.host
-                                    onToggleInternalAudio(rx.host)
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Column {
-                                    Text("${rx.name} · $tag", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                                    Text("${rx.host}:59100", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = cs.onSurfaceVariant)
-                                }
-                                Text(
-                                    if (internalSnap.streaming && host == rx.host) "LIVE" else "Send Audio",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (internalSnap.streaming && host == rx.host) RrLive else cs.primary,
-                                )
-                            }
-                        }
-                    }
-                }
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    label = { Text("PC IP Address") },
+                    singleLine = true,
+                    enabled = !internalSnap.streaming,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Button(
                     onClick = { onToggleInternalAudio(host) },
                     enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && (internalSnap.streaming || host.isNotBlank()),
@@ -974,6 +1117,7 @@ private fun ConnectScreen(
                 }
             }
         }
+        } // end activeMode == 2 (Send Audio)
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Text("Made by Sujal🌸", fontSize = 11.sp, color = cs.onSurfaceVariant)

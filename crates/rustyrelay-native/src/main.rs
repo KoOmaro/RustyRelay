@@ -310,8 +310,23 @@ fn set_autostart(_enabled: bool) -> bool {
     false
 }
 
+fn friendly_error(raw: &str) -> String {
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("10048") || lower.contains("address already in use") {
+        "Port 59100/59101 is already in use. Close any other RustyRelay window or audio stream and try again.".to_owned()
+    } else if lower.contains("10060") || lower.contains("timed out") {
+        "Connection timed out. Check that both devices are on the same Wi-Fi/USB/Hotspot and allow RustyRelay in Windows Firewall.".to_owned()
+    } else if lower.contains("10061") || lower.contains("refused") {
+        "Connection refused. Make sure the sender PC is currently streaming on RustyRelay.".to_owned()
+    } else if lower.contains("10051") || lower.contains("unreachable") {
+        "Network unreachable. Verify Wi-Fi, USB Tethering, or Mobile Hotspot is enabled on both devices.".to_owned()
+    } else {
+        raw.to_owned()
+    }
+}
+
 fn open_url(url: &str) {
-    if !url.starts_with("https://") && !url.starts_with("http://") {
+    if !url.starts_with("https://") && !url.starts_with("http://") && !url.starts_with("ms-settings:") {
         return;
     }
     #[cfg(target_os = "windows")]
@@ -678,7 +693,7 @@ impl RustyRelayApp {
             if let Ok(mut s) = shared.lock() {
                 s.running = false;
                 if let Err(err) = res {
-                    s.error = Some(err.to_string());
+                    s.error = Some(friendly_error(&err.to_string()));
                 }
             }
             egui_ctx.request_repaint();
@@ -766,7 +781,7 @@ impl RustyRelayApp {
             if let Ok(mut s) = shared.lock() {
                 s.running = false;
                 if let Err(err) = res {
-                    s.error = Some(err.to_string());
+                    s.error = Some(friendly_error(&err.to_string()));
                 }
             }
             egui_ctx.request_repaint();
@@ -1640,6 +1655,52 @@ impl RustyRelayApp {
         });
         ui.add_space(14.0);
 
+        // Direct PC Hotspot Card (bypass router hop for lower Wi-Fi latency)
+        let hotspot_ip = self
+            .local_ips
+            .iter()
+            .find(|(tag, ip)| tag == "Hotspot" || ip.starts_with("192.168.137."))
+            .map(|(_, ip)| ip.clone());
+        Self::card_frame(p).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(
+                        RichText::new("Direct Hotspot (No Router Hop)")
+                            .strong()
+                            .size(14.5)
+                            .color(p.text),
+                    );
+                    if let Some(ref hip) = hotspot_ip {
+                        ui.label(
+                            RichText::new(format!("Hotspot active at {hip} — lowest Wi-Fi latency."))
+                                .size(12.0)
+                                .color(p.live),
+                        );
+                    } else {
+                        ui.label(
+                            RichText::new("Enable Windows Mobile Hotspot (192.168.137.1) to connect phone directly to this PC without a router.")
+                                .size(12.0)
+                                .color(p.muted),
+                        );
+                    }
+                });
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if let Some(ref hip) = hotspot_ip {
+                        let url = format!("http://{hip}:{}/", self.settings.web_port.trim());
+                        if Self::pill_button(ui, "Copy URL", 86.0, 30.0, p.elevated, p.surface, p.accent, p.accent) {
+                            ctx.copy_text(url);
+                        }
+                    } else {
+                        #[cfg(target_os = "windows")]
+                        if Self::pill_button(ui, "Open Hotspot", 112.0, 30.0, p.elevated, p.surface, p.line, p.text) {
+                            open_url("ms-settings:network-mobilehotspot");
+                        }
+                    }
+                });
+            });
+        });
+        ui.add_space(14.0);
+
         // Live Signal Monitor Card
         Self::card_frame(p).show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -1719,15 +1780,15 @@ impl RustyRelayApp {
         let active = running && mode == "receive";
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new("Receive").strong().size(20.0).color(p.text));
+                ui.label(RichText::new("Receive Audio / Mic").strong().size(20.0).color(p.text));
                 ui.label(
-                    RichText::new("Connect to another RustyRelay PC on your network.")
+                    RichText::new("Receive Phone Mic, Phone Internal Audio, or another RustyRelay PC.")
                         .size(12.5)
                         .color(p.muted),
                 );
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                self.draw_status_pill(ui, active, "Connected", p);
+                self.draw_status_pill(ui, active, "Listening", p);
             });
         });
         ui.add_space(14.0);
@@ -1735,13 +1796,13 @@ impl RustyRelayApp {
         Self::card_frame(p).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Sender address (blank = Phone Mic)").size(11.5).color(p.muted));
+                    ui.label(RichText::new("Remote sender (blank = Phone Mic / Audio)").size(11.5).color(p.muted));
                     ui.add_space(4.0);
                     ui.add_enabled(
                         !running,
                         egui::TextEdit::singleline(&mut self.connect_addr)
-                            .desired_width(210.0)
-                            .hint_text("Blank for Phone Mic")
+                            .desired_width(220.0)
+                            .hint_text("Blank for Phone Mic / Audio")
                             .margin(vec2(10.0, 7.0)),
                     );
                 });
@@ -1762,7 +1823,7 @@ impl RustyRelayApp {
                     let clicked = if active {
                         Self::pill_button(ui, "Stop", 104.0, 36.0, p.elevated, p.surface, p.danger, p.danger)
                     } else if self.connect_addr.trim().is_empty() {
-                        Self::pill_button(ui, "Listen (Mic)", 108.0, 36.0, p.accent, p.accent_hover, p.accent, p.on_accent)
+                        Self::pill_button(ui, "Start Receiving", 122.0, 36.0, p.accent, p.accent_hover, p.accent, p.on_accent)
                     } else {
                         Self::pill_button(ui, "Connect", 104.0, 36.0, p.accent, p.accent_hover, p.accent, p.on_accent)
                     };

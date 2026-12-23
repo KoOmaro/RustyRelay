@@ -55,7 +55,9 @@ impl JitterBuffer {
         self.stats.received += 1;
 
         if let Some(expected) = self.next_seq {
-            if seq < expected {
+            // Signed wrapping diff handles u32 sequence wraparound cleanly.
+            let diff = seq.wrapping_sub(expected) as i32;
+            if diff < 0 {
                 if self.primed {
                     self.stats.late_dropped += 1;
                     return;
@@ -68,8 +70,11 @@ impl JitterBuffer {
         if self.queue.len() >= self.max_packets {
             if let Some(oldest) = self.queue.keys().next().copied() {
                 self.queue.remove(&oldest);
-                if self.next_seq.is_none_or(|n| oldest >= n) {
-                    self.next_seq = Some(oldest.saturating_add(1));
+                if self
+                    .next_seq
+                    .is_none_or(|n| (oldest.wrapping_sub(n) as i32) >= 0)
+                {
+                    self.next_seq = Some(oldest.wrapping_add(1));
                 }
                 self.stats.late_dropped += 1;
             }
@@ -94,7 +99,7 @@ impl JitterBuffer {
 
         let expected = self.next_seq?;
         if let Some(payload) = self.queue.remove(&expected) {
-            self.next_seq = Some(expected.saturating_add(1));
+            self.next_seq = Some(expected.wrapping_add(1));
             self.stats.buffered_packets = self.queue.len();
             return Some(payload);
         }
@@ -102,9 +107,10 @@ impl JitterBuffer {
         // If future packets already waited past target depth, declare loss and skip ahead.
         if self.queue.len() >= self.target_packets {
             if let Some(&first_avail) = self.queue.keys().next() {
-                if first_avail > expected {
-                    self.stats.lost += u64::from(first_avail - expected);
-                    self.next_seq = Some(first_avail.saturating_add(1));
+                let gap = first_avail.wrapping_sub(expected) as i32;
+                if gap > 0 {
+                    self.stats.lost += gap as u64;
+                    self.next_seq = Some(first_avail.wrapping_add(1));
                     let payload = self.queue.remove(&first_avail);
                     self.stats.buffered_packets = self.queue.len();
                     return payload;

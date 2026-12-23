@@ -123,6 +123,11 @@ class MdnsBrowser(context: Context) {
         }, 250L)
     }
 
+    /** Restarts discovery without clearing already-found PCs so cards never blink or vanish. */
+    fun keepAliveScan() {
+        if (!active) start()
+    }
+
     fun stop() {
         if (!active) return
         runCatching {

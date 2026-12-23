@@ -40,14 +40,13 @@ pub fn local_ipv4_address() -> Option<Ipv4Addr> {
     }
 }
 
-/// Classifies an IPv4 address as USB tether vs Wi-Fi/LAN for clear UI labels.
+/// Classifies an IPv4 address as USB tether, Windows Mobile Hotspot, or Wi-Fi/LAN.
 pub fn classify_ipv4_label(ip: Ipv4Addr) -> &'static str {
     let octets = ip.octets();
-    // Android USB tethering (RNDIS) commonly uses 192.168.42.x, 192.168.137.x, or 10.x.x.x
-    if (octets[0] == 192 && octets[1] == 168 && octets[2] == 42)
-        || (octets[0] == 192 && octets[1] == 168 && octets[2] == 137)
-        || octets[0] == 10
-    {
+    // Windows Mobile Hotspot defaults to 192.168.137.1 (direct AP, no router hop).
+    if octets[0] == 192 && octets[1] == 168 && octets[2] == 137 {
+        "Hotspot"
+    } else if (octets[0] == 192 && octets[1] == 168 && octets[2] == 42) || octets[0] == 10 {
         "USB"
     } else {
         "Wi-Fi"
