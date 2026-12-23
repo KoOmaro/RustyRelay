@@ -174,6 +174,39 @@ if (!reduceMotion) {
   });
 }
 
+// GitHub star count in the corner
+(() => {
+  const out = document.querySelector("[data-gh-stars]");
+  if (!out) return;
+
+  const format = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
+  const show = (n) => {
+    out.textContent = format(n);
+    out.closest(".gh-stars").setAttribute("aria-label", `Star RustyRelay on GitHub — ${n} stars`);
+  };
+
+  const key = "rr-stars";
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (saved && Number.isFinite(saved.n)) {
+      show(saved.n);
+      if (Date.now() - saved.t < 3600000) return;
+    }
+  } catch (_) {}
+
+  fetch("https://api.github.com/repos/Sujalx77/RustyRelay", { headers: { Accept: "application/vnd.github+json" } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      const n = data && data.stargazers_count;
+      if (!Number.isFinite(n)) return;
+      show(n);
+      try {
+        localStorage.setItem(key, JSON.stringify({ n, t: Date.now() }));
+      } catch (_) {}
+    })
+    .catch(() => {});
+})();
+
 // One open FAQ at a time
 const faqItems = document.querySelectorAll(".faq-item");
 
