@@ -6,6 +6,10 @@
 Pure Rust native desktop app (Windows, Linux, macOS), ~58 MB RAM, zero WebView2, zero ads, works offline over Wi-Fi &amp; USB.</p>
 
 <p align="center">
+  <a href="https://sujalx77.github.io/RustyRelay/"><b>🌐 Live site: sujalx77.github.io/RustyRelay</b></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Sujalx77/RustyRelay/releases"><img src="https://img.shields.io/github/v/release/Sujalx77/RustyRelay?label=version&color=ea7128" alt="Latest release"></a>
   <a href="https://github.com/Sujalx77/RustyRelay/releases"><img src="https://img.shields.io/github/downloads/Sujalx77/RustyRelay/total?label=downloads&color=ea7128" alt="Total downloads"></a>
   <a href="https://github.com/Sujalx77/RustyRelay/stargazers"><img src="https://img.shields.io/github/stars/Sujalx77/RustyRelay?style=flat&label=stars&color=ea7128" alt="GitHub stars"></a>
