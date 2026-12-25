@@ -17,6 +17,7 @@ Pure Rust native desktop app (Windows, Linux, macOS), ~58 MB RAM, zero WebView2,
   <img src="https://img.shields.io/badge/Linux-x86__64-ea7128" alt="Linux x86_64">
   
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-ea7128" alt="macOS Apple Silicon and Intel">
+  <a href="https://rustyard.store/apps/rustyrelay/"><img src="https://rustyard.store/badge.svg" alt="Listed on Rustyard"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-ea7128" alt="Android 8.0+">
   <a href="https://github.com/Sujalx77"><img src="https://img.shields.io/badge/license-MIT-ea7128" alt="MIT license"></a>
 </p>
